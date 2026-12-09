@@ -69,3 +69,33 @@ Nunca faça push direto em `main`, force push, bypass de CI ou commit de segredo
 ## Variáveis de ambiente
 
 Arquivos `.env*` são ignorados pelo Git. Quando uma variável for introduzida, documente-a em `.env.example` sem valores secretos.
+
+Copie o exemplo para desenvolvimento local e substitua os valores conforme o seu ambiente:
+
+```bash
+cp .env.example .env
+```
+
+## Banco de dados
+
+O projeto usa PostgreSQL e Prisma. O modelo mantém o catálogo de clubes separado dos dados de cada carreira; jogadores, clubes da carreira, temporadas, competições e partidas são sempre vinculados ao mesmo save por chaves compostas.
+
+```bash
+npm run db:generate
+npm run db:migrate:dev -- --name nome_da_migration
+npm run db:seed
+```
+
+Em ambientes publicados, aplique somente migrations versionadas:
+
+```bash
+npm run db:migrate:deploy
+```
+
+Os testes de integração exigem um PostgreSQL descartável configurado por `DATABASE_URL`:
+
+```bash
+npm run test:db
+```
+
+Nunca execute reset, rollback manual ou migration destrutiva sem aprovação humana e backup adequado.

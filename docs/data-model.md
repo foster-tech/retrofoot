@@ -1,0 +1,33 @@
+# Modelo de dados
+
+## Escopo
+
+O catálogo global contém apenas identidades reutilizáveis de clubes. Ao criar uma carreira, `GameClub` registra o estado daquele clube no save. Jogadores, temporadas, competições e partidas usam `gameId` em suas chaves relacionais para impedir associações entre carreiras.
+
+O seed contém somente nomes e dados fictícios para desenvolvimento e testes; não representa clubes ou atletas oficiais.
+
+## Agregados principais
+
+- `User`: proprietário das carreiras;
+- `Game`: save e raiz de isolamento do usuário;
+- `Club`: identidade do catálogo importado;
+- `GameClub`: estado mutável do clube dentro de uma carreira;
+- `Player`: atleta pertencente a um único clube e carreira;
+- `Season`: temporada numerada e única por carreira;
+- `Competition`: competição versionada dentro de uma temporada;
+- `CompetitionClub`: participantes de uma competição;
+- `Fixture`: partida entre dois clubes da mesma carreira e competição.
+
+## Integridade
+
+Chaves estrangeiras compostas com `gameId` garantem que atleta, participante e partida não apontem para registros de outro save. A migration adiciona checks para atributos, valores financeiros, placares e clubes distintos em uma partida.
+
+Excluir um usuário remove suas carreiras e dados dependentes. Excluir um clube do catálogo é bloqueado enquanto houver uma carreira que o referencie.
+
+## Valores monetários
+
+Orçamento e salário são armazenados como inteiros em centavos (`BIGINT`). A aplicação nunca deve usar ponto flutuante para valores financeiros.
+
+## Evolução
+
+Mudanças de schema entram somente por migrations versionadas. Migrations destrutivas, resets e operações em produção exigem aprovação humana, plano de backup e rollback.
