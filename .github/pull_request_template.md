@@ -14,10 +14,10 @@ Linear: <!-- FOS-000 -->
 
 ## Validação
 
-- [ ] `npm run lint`
-- [ ] `npm run typecheck`
-- [ ] `npm run build`
-- [ ] Testes relevantes
+- [ ] `npm run verify`
+- [ ] `npm run test:db` quando houver impacto no banco
+- [ ] `npm run audit:dependencies`
+- [ ] Checks obrigatórios do GitHub Actions aprovados
 
 ## Riscos e observações
 

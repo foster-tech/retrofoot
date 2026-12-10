@@ -29,14 +29,20 @@ A aplicação fica disponível em `http://localhost:3000`.
 ```bash
 npm run lint
 npm run typecheck
+npm test
 npm run build
 ```
 
-O atalho abaixo executa todas as verificações obrigatórias desta fundação:
+O atalho abaixo executa lint, typecheck, testes unitários e build:
 
 ```bash
 npm run verify
 ```
+
+A integração contínua também valida as migrations e os testes de banco em um
+PostgreSQL descartável, além de analisar vulnerabilidades das dependências. Os
+jobs, comandos locais equivalentes e a proteção recomendada para `main` estão
+documentados em [docs/ci.md](docs/ci.md).
 
 ## Arquitetura
 
