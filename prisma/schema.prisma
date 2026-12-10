@@ -179,6 +179,7 @@ model GameCommand {
   idempotencyKey String   @map("idempotency_key") @db.VarChar(120)
   resultingRound Int      @map("resulting_round")
   fixtureIds     String[] @default([]) @map("fixture_ids")
+  seasonYear     Int?     @map("season_year")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   game           Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
 
@@ -301,6 +302,7 @@ model Season {
   year         Int
   status       SeasonStatus  @default(PLANNED)
   currentRound Int           @default(0) @map("current_round")
+  calendarStartRound Int?    @map("calendar_start_round")
   createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
   game         Game          @relation(fields: [gameId], references: [id], onDelete: Cascade)
@@ -317,9 +319,11 @@ model Competition {
   gameId       String            @map("game_id")
   seasonId     String            @map("season_id")
   type         CompetitionType
+  division     Division?
   name         String            @db.VarChar(160)
   rulesVersion String            @map("rules_version") @db.VarChar(40)
   rules        Json
+  outcome      Json?
   createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
   season       Season            @relation(fields: [gameId, seasonId], references: [gameId, id], onDelete: Cascade)
@@ -352,6 +356,9 @@ model Fixture {
   homeClubId     String        @map("home_club_id")
   awayClubId     String        @map("away_club_id")
   round          Int
+  phase          Int?
+  groupNumber    Int?          @map("group_number")
+  tieNumber      Int?          @map("tie_number")
   kickoffAt      DateTime?     @map("kickoff_at") @db.Timestamptz(3)
   status         FixtureStatus @default(SCHEDULED)
   homeScore      Int?          @map("home_score")
@@ -360,6 +367,9 @@ model Fixture {
   simulationVersion Int        @default(0) @map("simulation_version")
   events         Json?
   statistics     Json?
+  homeDiscipline Int           @default(0) @map("home_discipline")
+  awayDiscipline Int           @default(0) @map("away_discipline")
+  decider        Json?
   playedAt       DateTime?     @map("played_at") @db.Timestamptz(3)
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)

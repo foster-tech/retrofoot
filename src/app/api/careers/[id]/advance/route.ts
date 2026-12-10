@@ -34,6 +34,7 @@ export async function POST(
       id,
       parsed.data.idempotencyKey,
       parsed.data.expectedRound,
+      parsed.data.expectedYear,
     );
     return Response.json(result);
   } catch (error) {

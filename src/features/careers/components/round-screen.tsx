@@ -61,7 +61,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idempotencyKey: retryKey.current, expectedRound: round.resultingRound }),
+        body: JSON.stringify({ idempotencyKey: retryKey.current, expectedRound: round.activeRound, expectedYear: round.activeYear }),
       });
       if (response.status === 409) {
         const latest = await fetch(endpoint);
@@ -95,7 +95,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
       {round && (
         <div className={styles.controls}>
           <button disabled={busy || active} onClick={() => void advance(true)} type="button">
-            Narrar rodada {round.resultingRound + 1}
+            Narrar rodada {round.activeRound + 1} de {round.activeYear}
           </button>
           <button disabled={busy || active} onClick={() => void advance(false)} type="button">Simular rapidamente</button>
         </div>
@@ -104,7 +104,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
       {round && !match && round.resultingRound > 0 && <p>Sem partidas na rodada {round.resultingRound}.</p>}
       {round && match && (
         <section className={styles.match} aria-labelledby="match-title">
-          <h2 id="match-title">Rodada {round.resultingRound} · {match.competition}</h2>
+          <h2 id="match-title">{round.seasonYear} · Rodada {round.resultingRound} · {match.competition}</h2>
           {round.matches.length > 1 && (
             <label className={styles.field}>
               Partida
@@ -144,6 +144,14 @@ export function RoundScreen({ gameId }: { gameId: string }) {
           {minute === matchMinutes && (
             <p className={styles.status}>
               Finalizações {match.statistics.home.shots} – {match.statistics.away.shots} · No alvo {match.statistics.home.onTarget} – {match.statistics.away.onTarget}
+            </p>
+          )}
+          {minute === matchMinutes && match.decider && (
+            <p>
+              Agregado {match.decider.aggregate.home} – {match.decider.aggregate.away}
+              {match.decider.extraTime && ` · Prorrogação ${match.decider.extraTime.home} – ${match.decider.extraTime.away}`}
+              {match.decider.penalties && ` · Pênaltis ${match.decider.penalties.home} – ${match.decider.penalties.away}`}
+              {` · Vencedor ${match.decider.winnerClubId === match.homeClub.id ? match.homeClub.name : match.awayClub.name}`}
             </p>
           )}
           {events.length ? (

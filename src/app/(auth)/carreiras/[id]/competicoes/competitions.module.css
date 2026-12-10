@@ -1,0 +1,14 @@
+.page { width: min(100% - 2rem, 940px); }
+.screen { display: grid; gap: 1rem; }
+.links { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; }
+.links a, .links select, .links button { padding: .5rem .65rem; border: 1px solid var(--line); color: var(--foreground); background: var(--background); }
+.links button { cursor: pointer; }
+.links a[aria-current] { color: var(--background); background: var(--accent); }
+.tableWrap { overflow-x: auto; }
+.tableWrap table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.tableWrap caption { text-align: left; padding-bottom: .5rem; font-weight: 700; }
+.tableWrap th, .tableWrap td { padding: .55rem; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.managed, .champion { color: var(--accent); }
+.games { display: grid; gap: .5rem; list-style: none; }
+.games li { display: grid; gap: .25rem; padding: .55rem 0; border-top: 1px solid var(--line); }
+.games small { color: var(--muted); }

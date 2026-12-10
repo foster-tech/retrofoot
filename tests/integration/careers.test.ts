@@ -34,6 +34,7 @@ test("creates and advances an idempotent Free career", async () => {
 
   const listed = await listCareers(database, user.id);
   assert.equal(listed[0]?.club?.currentDivision, "D");
+  assert.doesNotThrow(() => JSON.stringify(listed));
   const unavailable = await database.player.findFirstOrThrow({ where: { gameId: first.id, position: "GOALKEEPER" } });
   await database.player.update({ where: { id: unavailable.id }, data: { suspensionRounds: 1, status: "SUSPENDED" } });
   const [advance, advanceRetry] = await Promise.all([
@@ -42,16 +43,18 @@ test("creates and advances an idempotent Free career", async () => {
   ]);
   assert.equal(advance.resultingRound, 1);
   assert.deepEqual(advanceRetry, advance);
-  assert.equal(advance.matches.length, 1);
-  const [match] = advance.matches;
-  assert.equal(match.competition, "Amistosos");
+  assert.equal(advance.matches.length, 62);
+  assert.equal(new Set(advance.matches.flatMap(({ homeClub, awayClub }) => [homeClub.id, awayClub.id])).size, 124);
+  const match = advance.matches.find(({ homeClub, awayClub }) => homeClub.id === first.managedClubId || awayClub.id === first.managedClubId);
+  assert.ok(match);
+  assert.equal(match.competition, "Série D");
   assert.ok(match.events.every((event) => event.playerId !== unavailable.id));
   const persisted = await database.fixture.findUniqueOrThrow({ where: { id: match.id } });
   assert.equal(persisted.status, "PLAYED");
   assert.equal(persisted.simulationVersion, 1);
   assert.equal(persisted.homeScore, match.statistics.home.goals);
   assert.equal(persisted.awayScore, match.statistics.away.goals);
-  assert.equal(await database.fixture.count({ where: { gameId: first.id } }), 1);
+  assert.equal(await database.fixture.count({ where: { gameId: first.id, status: "PLAYED" } }), 62);
   assert.equal((await database.player.findUniqueOrThrow({ where: { id: unavailable.id } })).status, "AVAILABLE");
   assert.deepEqual((await getLatestRound(database, user.id, first.id)).matches, advance.matches);
   await assert.rejects(

@@ -16,9 +16,13 @@ a força do adversário. Na equipe do treinador, atletas disponíveis da escala�
 salva têm prioridade e as vagas são preenchidas por posição. Uma equipe com
 poucos atletas disponíveis pode começar com vagas em campo.
 
-Carreiras sem calendário recebem amistosos contra até três clubes da mesma
-divisão, com mando alternado. Quando a temporada tem competições cadastradas, o
-avanço usa as partidas agendadas na rodada.
+Ao iniciar uma carreira com o catálogo completo, o jogo gera o calendário das
+Séries A–D e da Copa. Nas carreiras que já tinham amistosos, o calendário começa
+na rodada seguinte e preserva os resultados anteriores. O modo de amistosos
+continua disponível quando a temporada tem um catálogo incompleto.
+
+Em dias sem partida para um clube, seus atletas recuperam condição física e o
+contador de lesão diminui. Uma suspensão é cumprida na próxima partida do clube.
 
 O avanço grava partidas, condição dos atletas, suspensões e progresso em uma
 transação por carreira. Repetir a chave de idempotência retorna os resultados da
