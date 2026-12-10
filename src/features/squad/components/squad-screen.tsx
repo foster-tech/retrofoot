@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import styles from "./squad-screen.module.css";
 
 type Player = {
-  birthDate: string;
+  age: number;
   firstName: string;
   fitness: number;
   id: string;
@@ -89,7 +89,7 @@ export function SquadScreen({ gameId }: { gameId: string }) {
         <table><thead><tr><th>Atleta</th><th>Idade</th><th>Posição</th><th>Força</th><th>Pot.</th><th>Cond.</th><th>Moral</th><th>Status</th><th>Função</th></tr></thead>
           <tbody>{players.map((player) => <tr key={player.id}>
             <td>{player.firstName} {player.lastName}</td>
-            <td>{new Date().getUTCFullYear() - new Date(player.birthDate).getUTCFullYear()}</td>
+              <td>{player.age}</td>
             <td>{player.position}</td><td>{player.overall}</td><td>{player.potential}</td><td>{player.fitness}</td><td>{player.morale}</td><td>{player.status}</td>
             <td><select aria-label={`Função de ${player.firstName}`} disabled={player.status !== "AVAILABLE"} onChange={(e) => setRoles((current) => ({ ...current, [player.id]: e.target.value as Role }))} value={roles[player.id] ?? "OUT"}>
               <option value="OUT">Fora</option><option value="STARTER">Titular</option><option value="RESERVE">Reserva</option>

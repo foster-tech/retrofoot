@@ -100,6 +100,7 @@ export function CareerManager() {
             </span>
             <Link href={`/carreiras/${career.id}/partidas`}>Jogar rodada</Link>
             <Link href={`/carreiras/${career.id}/competicoes`}>Competições</Link>
+            <Link href={`/carreiras/${career.id}/gestao`}>Gestão do clube</Link>
             <Link href={`/carreiras/${career.id}/elenco`}>Gerir elenco e tática</Link>
           </li>
         ))}

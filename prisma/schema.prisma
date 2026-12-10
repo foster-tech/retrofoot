@@ -85,6 +85,26 @@ enum FixtureStatus {
   CANCELLED
 }
 
+enum LedgerKind {
+  OPENING
+  GATE
+  PRIZE
+  PAYROLL
+  TRANSFER_IN
+  TRANSFER_OUT
+}
+
+enum DepartureReason {
+  RETIRED
+  CONTRACT_ENDED
+}
+
+enum CoachMoveKind {
+  STARTED
+  HIRED
+  DISMISSED
+}
+
 model User {
   id            String    @id @default(cuid())
   email         String    @unique @db.VarChar(320)
@@ -160,6 +180,7 @@ model Game {
   managedClubId String? @map("managed_club_id")
   creationKey String? @map("creation_key") @db.VarChar(120)
   version Int @default(0)
+  coachReputation Int @default(25) @map("coach_reputation")
   createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -167,6 +188,10 @@ model Game {
   seasons   Season[]
   commands  GameCommand[]
   tactic    Tactic?
+  ledger    ClubLedger[]
+  deals     TransferDeal[]
+  coachMoves CoachMove[]
+  coachOffers CoachOffer[]
 
   @@unique([userId, creationKey])
   @@index([userId, updatedAt])
@@ -235,6 +260,7 @@ model GameClub {
   shortName          String            @map("short_name") @db.VarChar(40)
   currentDivision    Division          @map("current_division")
   budgetCents        BigInt            @default(0) @map("budget_cents")
+  wageArrearsCents   BigInt            @default(0) @map("wage_arrears_cents")
   reputation         Int               @default(50)
   trainingFocus      TrainingFocus     @default(BALANCED) @map("training_focus")
   createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -245,6 +271,11 @@ model GameClub {
   competitionEntries CompetitionClub[]
   homeFixtures       Fixture[]         @relation("HomeClub")
   awayFixtures       Fixture[]         @relation("AwayClub")
+  ledger             ClubLedger[]
+  sales              TransferDeal[]    @relation("Seller")
+  purchases          TransferDeal[]    @relation("Buyer")
+  coachMoves         CoachMove[]
+  coachOffers        CoachOffer[]
 
   @@unique([gameId, id])
   @@unique([gameId, clubId])
@@ -270,13 +301,89 @@ model Player {
   suspensionRounds Int            @default(0) @map("suspension_rounds")
   salaryCents      BigInt         @default(0) @map("salary_cents")
   contractEndsYear Int            @map("contract_ends_year")
+  departureYear    Int?           @map("departure_year")
+  departureReason  DepartureReason? @map("departure_reason")
   createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
   club             GameClub       @relation(fields: [gameId, clubId], references: [gameId, id], onDelete: Cascade)
+  deals            TransferDeal[]
 
+  @@unique([gameId, id])
   @@unique([gameId, clubId, shirtNumber])
   @@index([gameId, clubId, position])
   @@map("players")
+}
+
+model ClubLedger {
+  id              String     @id @default(cuid())
+  gameId          String     @map("game_id")
+  clubId          String     @map("club_id")
+  year            Int
+  round           Int
+  kind            LedgerKind
+  amountCents     BigInt     @map("amount_cents")
+  obligationCents BigInt?    @map("obligation_cents")
+  sourceKey       String     @map("source_key") @db.VarChar(120)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  game            Game       @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  club            GameClub   @relation(fields: [gameId, clubId], references: [gameId, id], onDelete: Cascade)
+
+  @@unique([gameId, clubId, sourceKey])
+  @@index([gameId, clubId, year, round])
+  @@map("club_ledger")
+}
+
+model TransferDeal {
+  id          String   @id @default(cuid())
+  gameId      String   @map("game_id")
+  playerId    String   @map("player_id")
+  sellerId    String   @map("seller_id")
+  buyerId     String   @map("buyer_id")
+  requestKey  String   @map("request_key") @db.VarChar(120)
+  year        Int
+  round       Int
+  accepted    Boolean
+  feeCents    BigInt   @map("fee_cents")
+  salaryCents BigInt   @map("salary_cents")
+  years       Int
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  game        Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  player      Player   @relation(fields: [gameId, playerId], references: [gameId, id], onDelete: Cascade)
+  seller      GameClub @relation("Seller", fields: [gameId, sellerId], references: [gameId, id], onDelete: Cascade)
+  buyer       GameClub @relation("Buyer", fields: [gameId, buyerId], references: [gameId, id], onDelete: Cascade)
+
+  @@unique([gameId, requestKey])
+  @@index([gameId, year, round])
+  @@map("transfer_deals")
+}
+
+model CoachOffer {
+  id                 String    @id @default(cuid())
+  gameId             String    @map("game_id")
+  clubId             String    @map("club_id")
+  year               Int
+  requiredReputation Int       @map("required_reputation")
+  acceptedAt         DateTime? @map("accepted_at") @db.Timestamptz(3)
+  game               Game      @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  club               GameClub  @relation(fields: [gameId, clubId], references: [gameId, id], onDelete: Cascade)
+
+  @@unique([gameId, year, clubId])
+  @@map("coach_offers")
+}
+
+model CoachMove {
+  id          String        @id @default(cuid())
+  gameId      String        @map("game_id")
+  clubId      String        @map("club_id")
+  year        Int
+  round       Int
+  kind        CoachMoveKind
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  game        Game          @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  club        GameClub      @relation(fields: [gameId, clubId], references: [gameId, id], onDelete: Cascade)
+
+  @@index([gameId, year, round])
+  @@map("coach_moves")
 }
 
 model Tactic {

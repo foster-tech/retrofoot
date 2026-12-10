@@ -1,0 +1,16 @@
+.page { width: min(100% - 2rem, 900px); }
+.screen, .form { display: grid; gap: 1rem; min-width: 0; }
+.form { padding: 1rem; border: 1px solid var(--line); }
+.form label { display: grid; gap: .3rem; }
+.links { display: flex; flex-wrap: wrap; gap: .55rem; }
+.links a, .form button, .form input, .form select { padding: .5rem .65rem; color: var(--foreground); background: var(--background); border: 1px solid var(--line); }
+.links a[aria-current], .form button { color: var(--background); background: var(--accent); }
+.form select { width: 100%; min-width: 0; }
+.form button { justify-self: start; cursor: pointer; }
+.form button:disabled { opacity: .5; cursor: default; }
+.tableWrap { overflow-x: auto; }
+.tableWrap table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.tableWrap caption { text-align: left; padding-bottom: .55rem; font-weight: 700; }
+.tableWrap th, .tableWrap td { padding: .55rem; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.list { display: grid; gap: .5rem; list-style: none; }
+.list li { padding: .55rem 0; border-top: 1px solid var(--line); }

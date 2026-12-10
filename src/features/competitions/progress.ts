@@ -5,6 +5,9 @@ import { decideKnockout } from "@/domain/competitions/knockout";
 import type { LeagueOutcome } from "@/domain/competitions/pyramid";
 import { orderStandings, standings, type PlayedScore, type Standing } from "@/domain/competitions/standings";
 import type { Competition, Game, Prisma, Season } from "@/generated/prisma/client";
+import { assessCoach } from "@/features/management/coach";
+import { openClubAccounts, postLedger } from "@/features/management/finances";
+import { renewSeasonSquads } from "@/features/squad/season-roster";
 
 import { persistSchedule, startNextSeason } from "./calendar-store";
 
@@ -127,8 +130,12 @@ export async function completeSeasonRound(database: Prisma.TransactionClient, ga
         ? pairGroupQualifiers(groups, nextPhase.participants) : ids.slice(0, nextPhase?.participants);
     }
 
-    if (!nextDates) outcome.champion = outcome.ranking[0];
-    else {
+    if (!nextDates) {
+      outcome.champion = outcome.ranking[0];
+      await postLedger(database, season, round, [{
+        clubId: outcome.champion, kind: "PRIZE", amountCents: 150_000_000n, sourceKey: `title:${competition.id}`,
+      }]);
+    } else {
       const schedule = nextPhase?.format === "GROUPS"
         ? roundRobin(snakeGroups(nextSeeds, nextPhase.groups ?? 1), nextDates, phase + 1, nextPhase.legs)
         : knockout(nextSeeds, nextDates, phase + 1);
@@ -146,6 +153,9 @@ export async function completeSeasonRound(database: Prisma.TransactionClient, ga
   if (Object.keys(leagues).length !== 4 || !competitions.some((competition) => competition.type === "CUP" && outcomes.get(competition.id)?.champion)) {
     throw new Error("Cannot finish a season with unfinished competitions");
   }
-  const managedClubId = await startNextSeason(database, game, season, leagues);
+  const next = await startNextSeason(database, game, season, leagues);
+  await renewSeasonSquads(database, game, next.season);
+  await openClubAccounts(database, next.season);
+  const managedClubId = await assessCoach(database, game, season, next.season, leagues, next.managedClubId);
   return { activeYear: season.year + 1, activeRound: 0, managedClubId };
 }

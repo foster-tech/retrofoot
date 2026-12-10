@@ -20,7 +20,7 @@ export async function listRoster(
   const game = await database.game.findFirst({ where: { id: gameId, userId } });
   if (!game?.managedClubId) throw new SquadRuleError("Carreira não encontrada.");
   return database.player.findMany({
-    where: { gameId, clubId: game.managedClubId, ...(position ? { position } : {}) },
+    where: { gameId, clubId: game.managedClubId, departureYear: null, ...(position ? { position } : {}) },
     orderBy: sort === "name" ? [{ firstName: "asc" }, { lastName: "asc" }] : { overall: "desc" },
   });
 }
@@ -68,7 +68,7 @@ export async function applyTraining(
   await database.$transaction(async (transaction) => {
     const game = await lockCareer(transaction, userId, gameId);
     if (!game?.managedClubId) throw new SquadRuleError("Carreira não encontrada.");
-    const players = await transaction.player.findMany({ where: { gameId, clubId: game.managedClubId } });
+    const players = await transaction.player.findMany({ where: { gameId, clubId: game.managedClubId, departureYear: null } });
     await transaction.gameClub.update({ where: { id: game.managedClubId }, data: { trainingFocus: focus } });
     for (const player of players) {
       await transaction.player.update({
