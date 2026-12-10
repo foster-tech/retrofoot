@@ -6,10 +6,10 @@ import { getCurrentUser } from "@/features/auth/current-user";
 import { getCompetitionOverview } from "@/features/competitions/overview";
 import { getDatabaseClient } from "@/infrastructure/database/client";
 
-import layout from "../../../auth-layout.module.css";
+import shell from "@/features/careers/components/career-shell.module.css";
 import styles from "./competitions.module.css";
 
-type Options = { ano?: string; torneio?: string; fase?: string; rodada?: string };
+type Options = { ano?: string; torneio?: string; fase?: string; rodada?: string; grupo?: string };
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Options> };
 
 async function Competitions({ params, searchParams }: Props) {
@@ -20,28 +20,21 @@ async function Competitions({ params, searchParams }: Props) {
   function href(options: Record<string, string>) {
     return `${path}?${new URLSearchParams(options)}`;
   }
+  const tables = view.tables ?? [];
+  const table = tables.find(({ number }) => String(number) === options.grupo) ??
+    tables.find(({ rows }) => rows.some(({ clubId }) => clubId === view.managedClubId)) ?? tables[0];
 
   return (
     <div className={styles.screen}>
-      <nav className={styles.links} aria-label="Navegação da carreira">
-        <Link href={`/carreiras/${id}/partidas`}>Jogar rodada</Link>
-        <Link href="/conta">Voltar às carreiras</Link>
-      </nav>
-      {view.seasons.length > 1 && (
-        <nav className={styles.links} aria-label="Temporadas">
-          {view.seasons.map((year) => (
-            <Link key={year} href={href({ ano: String(year) })} aria-current={year === view.season?.year ? "page" : undefined}>{year}</Link>
-          ))}
-        </nav>
-      )}
       {view.competition && view.season ? (
         <>
-          <nav className={styles.links} aria-label="Competições">
-            {view.tournaments.map(({ key, name }) => (
-              <Link key={key} href={href({ ano: String(view.season.year), torneio: key })}
-                aria-current={key === (view.competition.division ?? "copa") ? "page" : undefined}>{name}</Link>
-            ))}
-          </nav>
+          <form className={`${shell.panel} ${styles.filters}`} method="get" aria-label="Filtrar competições">
+            <label>Temporada<select name="ano" defaultValue={view.season.year}>{view.seasons.map((year) => <option key={year}>{year}</option>)}</select></label>
+            <label>Competição<select name="torneio" defaultValue={view.competition.division ?? "copa"}>
+              {view.tournaments.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
+            </select></label>
+            <button className={shell.button} type="submit">Aplicar filtros</button>
+          </form>
           <h2>{view.competition.name} · {view.season.year}</h2>
           {view.outcome?.champion && <p className={styles.champion}>Campeão · {view.clubs.get(view.outcome.champion)}</p>}
           {view.outcome && view.outcome.promoted.length > 0 && <p>Acesso · {view.outcome.promoted.map((club) => view.clubs.get(club)).join(", ")}</p>}
@@ -54,13 +47,18 @@ async function Competitions({ params, searchParams }: Props) {
               ))}
             </nav>
           )}
-          {view.tables.map(({ number, rows }) => (
-            <div className={styles.tableWrap} key={number}>
+          {table && <section className={shell.panel} aria-label="Classificação">
+            {view.tables.length > 1 && <nav className={styles.links} aria-label="Grupos da competição">
+              {view.tables.map(({ number }) => <Link key={number} href={href({
+                ano: String(view.season.year), torneio: view.competition.division ?? "copa", fase: String(view.phase?.index ?? 0), grupo: String(number),
+              })} aria-current={number === table.number ? "page" : undefined}>Grupo {number}</Link>)}
+            </nav>}
+            <div className={styles.tableWrap} role="region" tabIndex={0} aria-label="Tabela da competição">
               <table>
-                <caption>{view.tables.length > 1 ? `Grupo ${number}` : "Classificação"}</caption>
+                <caption>{view.tables.length > 1 ? `Classificação · Grupo ${table.number}` : "Classificação"}</caption>
                 <thead><tr><th scope="col">Pos.</th><th scope="col">Clube</th><th scope="col">Pts</th><th scope="col">J</th><th scope="col">V</th><th scope="col">E</th><th scope="col">D</th><th scope="col">SG</th></tr></thead>
                 <tbody>
-                  {rows.map((row, index) => (
+                  {table.rows.map((row, index) => (
                     <tr key={row.clubId} className={row.clubId === view.managedClubId ? styles.managed : undefined}>
                       <td>{index + 1}</td><th scope="row">{view.clubs.get(row.clubId)}</th><td>{row.points}</td>
                       <td>{row.played}</td><td>{row.wins}</td><td>{row.draws}</td><td>{row.losses}</td><td>{row.goalDifference}</td>
@@ -69,25 +67,46 @@ async function Competitions({ params, searchParams }: Props) {
                 </tbody>
               </table>
             </div>
-          ))}
-          <section className={styles.screen} aria-labelledby="fixtures-title">
+          </section>}
+          {view.bracket.length ? (
+            <section className={shell.panel} aria-labelledby="bracket-title">
+              <h3 id="bracket-title">Chaves · {view.phase?.name}</h3>
+              <ul className={styles.bracket}>
+                {view.bracket.map((tie) => (
+                  <li key={tie.number}>
+                    <h4>Chave {tie.number}</h4>
+                    {tie.legs.map((fixture, index) => <div className={styles.leg} key={fixture.id}>
+                      <p>{tie.legs.length === 1 ? "Jogo único" : index === 0 ? "Ida" : "Volta"} · Rodada {fixture.round}</p>
+                      <div><span>{view.clubs.get(fixture.homeClubId)}</span><strong>{fixture.homeScore ?? "–"}</strong></div>
+                      <div><span>{view.clubs.get(fixture.awayClubId)}</span><strong>{fixture.awayScore ?? "–"}</strong></div>
+                    </div>)}
+                    {tie.decider && <p className={styles.winner}>
+                      Vencedor · {view.clubs.get(tie.decider.winnerClubId)}
+                      {tie.decider.penalties && <small>Pênaltis {tie.decider.penalties.home} × {tie.decider.penalties.away}</small>}
+                    </p>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : <section className={shell.panel} aria-labelledby="fixtures-title">
             <h3 id="fixtures-title">Calendário · {view.phase?.name}</h3>
-            <form className={styles.links} method="get">
+            <form className={styles.filters} method="get">
               <input type="hidden" name="ano" value={view.season.year} />
               <input type="hidden" name="torneio" value={view.competition.division ?? "copa"} />
               <input type="hidden" name="fase" value={view.phase?.index ?? 0} />
-              <label>Rodada <select name="rodada" defaultValue={view.round}>{view.rounds.map((round) => <option key={round}>{round}</option>)}</select></label>
-              <button type="submit">Ver jogos</button>
+              {table && view.tables.length > 1 && <input type="hidden" name="grupo" value={table.number} />}
+              <label>Rodada<select name="rodada" defaultValue={view.round}>{view.rounds.map((round) => <option key={round}>{round}</option>)}</select></label>
+              <button className={`${shell.button} ${shell.secondary}`} type="submit">Ver jogos</button>
             </form>
             <ul className={styles.games}>
-              {view.games.map((game) => (
+              {view.games.filter((game) => !table || game.groupNumber === table.number).map((game) => (
                 <li key={game.id}>
                   <span>{game.tieNumber && `Chave ${game.tieNumber} · `}{view.clubs.get(game.homeClubId)} {game.homeScore ?? ""} × {game.awayScore ?? ""} {view.clubs.get(game.awayClubId)}</span>
                   {game.decider && <small>Vencedor · {view.clubs.get(game.decider.winnerClubId)}{game.decider.penalties && ` · Pênaltis ${game.decider.penalties.home} – ${game.decider.penalties.away}`}</small>}
                 </li>
               ))}
             </ul>
-          </section>
+          </section>}
         </>
       ) : <p>Abra a tela de rodada para iniciar o calendário desta carreira.</p>}
     </div>
@@ -96,13 +115,9 @@ async function Competitions({ params, searchParams }: Props) {
 
 export default function CompetitionsPage(props: Props) {
   return (
-    <main className={`${layout.page} ${styles.page}`}>
-      <section className={layout.card} aria-labelledby="competitions-title">
-        <header className={layout.heading}><h1 id="competitions-title">Competições</h1></header>
-        <div className={layout.content}>
-          <Suspense fallback={<p>Carregando competições…</p>}><Competitions {...props} /></Suspense>
-        </div>
-      </section>
-    </main>
+    <>
+      <h1 className={shell.title}>Competições</h1>
+      <Suspense fallback={<p className={shell.loading} role="status">Carregando competições…</p>}><Competitions {...props} /></Suspense>
+    </>
   );
 }

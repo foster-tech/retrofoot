@@ -49,6 +49,13 @@ export async function getCompetitionOverview(
   })).sort((a, b) => a.index - b.index);
   const phase = phases.find(({ index }) => String(index) === options.fase) ?? phases.at(-1);
   const inPhase = fixtures.filter((fixture) => fixture.phase === phase?.index);
+  const ties = new Map<number, (typeof inPhase)[number][]>();
+  for (const fixture of inPhase) {
+    if (fixture.tieNumber === null) continue;
+    const legs = ties.get(fixture.tieNumber) ?? [];
+    legs.push(fixture);
+    ties.set(fixture.tieNumber, legs);
+  }
   const rounds = [...new Set(inPhase.map((fixture) => fixture.round))];
   const round = rounds.find((entry) => String(entry) === options.rodada) ??
     inPhase.find((fixture) => fixture.status === "SCHEDULED")?.round ?? rounds.at(-1);
@@ -58,6 +65,9 @@ export async function getCompetitionOverview(
     managedClubId: game.managedClubId,
     tournaments: competitions.map(({ division, name }) => ({ key: division ?? "copa", name })),
     outcome: competition.outcome as LeagueOutcome | null,
+    bracket: [...ties].sort(([a], [b]) => a - b).map(([number, legs]) => ({
+      number, legs, decider: legs.at(-1)?.decider as KnockoutDecision | null,
+    })),
     games: inPhase.filter((fixture) => fixture.round === round).map((fixture) => ({
       ...fixture, decider: fixture.decider as KnockoutDecision | null,
     })),

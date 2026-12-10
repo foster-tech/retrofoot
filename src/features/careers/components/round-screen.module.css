@@ -1,7 +1,7 @@
 .screen, .match { display: grid; gap: 1rem; }
 .match h2 { font-family: var(--font-mono); font-size: 1.1rem; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
-.controls button, .field select { padding: .55rem .7rem; border: 1px solid var(--line); }
+.controls button, .field select { min-height: 44px; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 4px; }
 .controls button { color: var(--foreground); background: var(--background); cursor: pointer; }
 .screen > .controls button:first-child { background: var(--accent); color: var(--background); font-weight: 700; }
 .controls button:disabled { opacity: .6; cursor: wait; }
@@ -14,3 +14,10 @@
 .events { display: grid; list-style: none; }
 .events li { display: grid; grid-template-columns: 2.25rem 1fr; gap: .65rem; padding: .55rem 0; border-top: 1px solid var(--line); }
 .events small, .status { color: var(--muted); }
+
+@media (max-width: 500px) {
+  .scoreboard { padding: .6rem; gap: .4rem; }
+  .scoreboard span { font-size: .85rem; }
+  .field { max-width: 100%; }
+  .field select { min-width: 0; }
+}

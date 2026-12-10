@@ -139,3 +139,10 @@ de acesso e rebaixamento em [docs/competitions.md](docs/competitions.md).
 Em **Carreiras → Gestão do clube**, acompanhe o extrato, negocie jogadores,
 renove contratos e consulte propostas ao treinador. Confira as janelas e os
 critérios em [docs/club-management.md](docs/club-management.md).
+
+## Painel do treinador
+
+Em **Carreiras → Abrir carreira**, veja o próximo jogo, a classificação, o saldo
+e as notícias da própria carreira. A navegação dá acesso às partidas, ao elenco,
+às competições e à gestão do clube. Veja as referências da interface em
+[docs/interface.md](docs/interface.md).

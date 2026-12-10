@@ -1,12 +1,16 @@
 :root {
-  --background: #07120d;
-  --foreground: #f3f0d7;
-  --surface: #10251a;
-  --line: #2f5d3d;
-  --accent: #9ee65c;
-  --muted: #b0b9aa;
-  --font-sans: Arial, Helvetica, sans-serif;
-  --font-mono: "Courier New", Courier, monospace;
+  color-scheme: dark;
+  --background: #0b120e;
+  --foreground: #f0f2e8;
+  --surface: #151f18;
+  --surface-raised: #1b2a20;
+  --line: #34493a;
+  --accent: #c8ef78;
+  --muted: #b1beb2;
+  --warning: #ffcf87;
+  --danger: #ffa99d;
+  --font-sans: "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, Consolas, "Courier New", monospace;
 }
 
 * {
@@ -39,6 +43,11 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 ::selection {

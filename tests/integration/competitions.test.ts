@@ -96,4 +96,8 @@ test("completes the group and knockout phases across two seasons and preserves t
   assert.deepEqual(moves.map(({ kind }) => kind), ["STARTED", "DISMISSED", "HIRED"]);
   const view = await getCompetitionOverview(database, user.id, game.id, { ano: "2027", torneio: "D", fase: "0" });
   assert.ok(view && "tables" in view && view.tables?.length === 8);
+  const cup = await getCompetitionOverview(database, user.id, game.id, { ano: "2027", torneio: "copa" });
+  assert.ok(cup?.bracket && cup.bracket.length === 1);
+  assert.equal(cup.bracket[0].legs.length, 2);
+  assert.equal(cup.bracket[0].decider?.winnerClubId, cup.outcome?.champion);
 });
