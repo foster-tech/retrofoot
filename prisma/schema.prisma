@@ -178,6 +178,7 @@ model GameCommand {
   gameId         String   @map("game_id")
   idempotencyKey String   @map("idempotency_key") @db.VarChar(120)
   resultingRound Int      @map("resulting_round")
+  fixtureIds     String[] @default([]) @map("fixture_ids")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   game           Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
 
@@ -356,6 +357,9 @@ model Fixture {
   homeScore      Int?          @map("home_score")
   awayScore      Int?          @map("away_score")
   simulationSeed String?       @map("simulation_seed") @db.VarChar(120)
+  simulationVersion Int        @default(0) @map("simulation_version")
+  events         Json?
+  statistics     Json?
   playedAt       DateTime?     @map("played_at") @db.Timestamptz(3)
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)

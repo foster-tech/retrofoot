@@ -6,6 +6,7 @@ import {
   advanceCareerRound,
   CareerRuleError,
   createCareer,
+  getLatestRound,
   listCareers,
 } from "../../src/features/careers/service";
 import { createDatabaseClient } from "../../src/infrastructure/database/client";
@@ -33,10 +34,34 @@ test("creates and advances an idempotent Free career", async () => {
 
   const listed = await listCareers(database, user.id);
   assert.equal(listed[0]?.club?.currentDivision, "D");
-  const advance = await advanceCareerRound(database, user.id, first.id, "advance-round-1");
-  const advanceRetry = await advanceCareerRound(database, user.id, first.id, "advance-round-1");
+  const unavailable = await database.player.findFirstOrThrow({ where: { gameId: first.id, position: "GOALKEEPER" } });
+  await database.player.update({ where: { id: unavailable.id }, data: { suspensionRounds: 1, status: "SUSPENDED" } });
+  const [advance, advanceRetry] = await Promise.all([
+    advanceCareerRound(database, user.id, first.id, "advance-round-1", 0),
+    advanceCareerRound(database, user.id, first.id, "advance-round-1", 0),
+  ]);
   assert.equal(advance.resultingRound, 1);
-  assert.equal(advanceRetry.resultingRound, 1);
+  assert.deepEqual(advanceRetry, advance);
+  assert.equal(advance.matches.length, 1);
+  const [match] = advance.matches;
+  assert.equal(match.competition, "Amistosos");
+  assert.ok(match.events.every((event) => event.playerId !== unavailable.id));
+  const persisted = await database.fixture.findUniqueOrThrow({ where: { id: match.id } });
+  assert.equal(persisted.status, "PLAYED");
+  assert.equal(persisted.simulationVersion, 1);
+  assert.equal(persisted.homeScore, match.statistics.home.goals);
+  assert.equal(persisted.awayScore, match.statistics.away.goals);
+  assert.equal(await database.fixture.count({ where: { gameId: first.id } }), 1);
+  assert.equal((await database.player.findUniqueOrThrow({ where: { id: unavailable.id } })).status, "AVAILABLE");
+  assert.deepEqual((await getLatestRound(database, user.id, first.id)).matches, advance.matches);
+  await assert.rejects(
+    advanceCareerRound(database, user.id, first.id, "another-tab-1", 0),
+    (error: unknown) => error instanceof CareerRuleError && error.code === "ROUND_CHANGED",
+  );
+  await assert.rejects(
+    getLatestRound(database, "another-user", first.id),
+    (error: unknown) => error instanceof CareerRuleError && error.code === "NOT_FOUND",
+  );
 
   await assert.rejects(
     createCareer(database, user.id, {

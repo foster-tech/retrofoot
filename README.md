@@ -54,7 +54,7 @@ O código de aplicação fica em `src`:
 - `src/domain`: regras de negócio puras e independentes de framework;
 - `src/infrastructure`: adaptadores de banco, APIs e serviços externos.
 
-O futuro motor de partidas pertence a `src/domain/simulation`. Essa área não pode importar React, Next.js, componentes ou rotas. O ESLint protege essa fronteira automaticamente.
+O motor de partidas fica em `src/domain/simulation`. O ESLint impede que essa área importe React, Next.js, componentes ou rotas.
 
 Detalhes e regras de dependência estão em [docs/architecture.md](docs/architecture.md).
 
@@ -121,3 +121,9 @@ autosave por rodada e cobrança estão descritos em
 
 Elenco, escalação, formações, instruções, condição, moral e treino estão
 documentados em [docs/squad-and-tactics.md](docs/squad-and-tactics.md).
+
+## Partidas
+
+Em **Carreiras → Jogar rodada**, escolha narração ou simulação rápida. O placar e
+os eventos são salvos e podem ser vistos ao reabrir a tela. Confira as regras em
+[docs/matches.md](docs/matches.md).

@@ -80,16 +80,6 @@ export function CareerManager() {
     if (response.ok) await refresh();
   }
 
-  async function advance(careerId: string) {
-    const response = await fetch(`/api/careers/${careerId}/advance`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idempotencyKey: crypto.randomUUID() }),
-    });
-    setMessage(response.ok ? "Rodada salva." : "Não foi possível avançar a rodada.");
-    if (response.ok) await refresh();
-  }
-
   async function checkout() {
     const response = await fetch("/api/billing/checkout", { method: "POST" });
     const data = (await response.json()) as { url?: string };
@@ -108,7 +98,7 @@ export function CareerManager() {
             <span>
               {career.club?.name ?? "Sem clube"} · {career.club?.currentDivision ?? "-"} · {career.season?.year ?? "-"}/rodada {career.season?.currentRound ?? 0}
             </span>
-            <button onClick={() => void advance(career.id)} type="button">Avançar rodada</button>
+            <Link href={`/carreiras/${career.id}/partidas`}>Jogar rodada</Link>
             <Link href={`/carreiras/${career.id}/elenco`}>Gerir elenco e tática</Link>
           </li>
         ))}

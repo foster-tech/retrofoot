@@ -11,7 +11,7 @@ O seed contém somente nomes e dados fictícios para desenvolvimento e testes; n
 - `User`: proprietário das carreiras e estado de entitlement;
 - `Session`, `Account` e `Verification`: autenticação, sessão e recuperação;
 - `Game`: save, clube administrado, versão e raiz de isolamento do usuário;
-- `GameCommand`: idempotência dos avanços de rodada;
+- `GameCommand`: chave de idempotência, rodada resultante e IDs das partidas simuladas;
 - `BillingEvent`: idempotência dos webhooks de cobrança;
 - `Club`: identidade do catálogo importado;
 - `ClubSeason`: divisão, ranking e versão do catálogo por ano-base;
@@ -20,7 +20,7 @@ O seed contém somente nomes e dados fictícios para desenvolvimento e testes; n
 - `Season`: temporada numerada e única por carreira;
 - `Competition`: competição versionada dentro de uma temporada;
 - `CompetitionClub`: participantes de uma competição;
-- `Fixture`: partida entre dois clubes da mesma carreira e competição.
+- `Fixture`: partida da carreira com placar, seed, versão do motor, eventos e estatísticas;
 - `Tactic`: formação, titulares, reservas e instruções persistidas por carreira.
 
 ## Integridade

@@ -26,7 +26,7 @@ O domínio não importa nenhuma das outras camadas. A configuração do ESLint r
 
 ## Motor de simulação
 
-O motor será implementado em `src/domain/simulation` como TypeScript puro e determinístico por seed. Ele receberá dados serializáveis e devolverá resultados serializáveis. Persistência, autenticação, renderização e relógio do sistema serão fornecidos por adaptadores externos.
+O motor em `src/domain/simulation` usa TypeScript puro e uma seed para produzir resultados reproduzíveis a partir de entradas serializáveis. A camada de carreiras carrega as escalações, executa e persiste a rodada em uma transação. A narração usa os eventos salvos.
 
 Essa fronteira permite:
 

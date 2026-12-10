@@ -13,5 +13,5 @@ export const createCareerSchema = z.discriminatedUnion("tier", [
 ]);
 
 export const advanceCareerSchema = z
-  .object({ idempotencyKey: z.string().trim().min(8).max(120) })
+  .object({ idempotencyKey: z.string().trim().min(8).max(120), expectedRound: z.number().int().nonnegative().optional() })
   .strict();
