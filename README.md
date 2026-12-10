@@ -110,3 +110,9 @@ Nunca execute reset, rollback manual ou migration destrutiva sem aprovação hum
 ## Dataset do jogo
 
 O ano-base inicial é 2027. O catálogo contém 124 clubes fictícios e regras próprias, explicitamente não oficiais, para as quatro divisões e a copa. Origem, licença e limites de uso estão documentados em [docs/dataset.md](docs/dataset.md).
+
+## Conta, carreiras e Premium
+
+Cadastro, sessão, recuperação de senha, criação de carreiras Free/Premium,
+autosave por rodada e cobrança estão descritos em
+[docs/account-and-billing.md](docs/account-and-billing.md).

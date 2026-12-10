@@ -83,7 +83,7 @@ test("cascades user deletion to owned saves", async () => {
     data: {
       id: "temporary-user-for-cascade",
       email: "cascade@retrofoot.test",
-      displayName: "Cascade Test",
+      name: "Cascade Test",
       games: {
         create: {
           id: "temporary-game-for-cascade",

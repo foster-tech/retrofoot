@@ -8,8 +8,11 @@ O seed contém somente nomes e dados fictícios para desenvolvimento e testes; n
 
 ## Agregados principais
 
-- `User`: proprietário das carreiras;
-- `Game`: save e raiz de isolamento do usuário;
+- `User`: proprietário das carreiras e estado de entitlement;
+- `Session`, `Account` e `Verification`: autenticação, sessão e recuperação;
+- `Game`: save, clube administrado, versão e raiz de isolamento do usuário;
+- `GameCommand`: idempotência dos avanços de rodada;
+- `BillingEvent`: idempotência dos webhooks de cobrança;
 - `Club`: identidade do catálogo importado;
 - `ClubSeason`: divisão, ranking e versão do catálogo por ano-base;
 - `GameClub`: estado mutável do clube dentro de uma carreira;
