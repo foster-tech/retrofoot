@@ -116,3 +116,8 @@ O ano-base inicial é 2027. O catálogo contém 124 clubes fictícios e regras p
 Cadastro, sessão, recuperação de senha, criação de carreiras Free/Premium,
 autosave por rodada e cobrança estão descritos em
 [docs/account-and-billing.md](docs/account-and-billing.md).
+
+## Elenco e tática
+
+Elenco, escalação, formações, instruções, condição, moral e treino estão
+documentados em [docs/squad-and-tactics.md](docs/squad-and-tactics.md).

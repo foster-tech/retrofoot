@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 
 import styles from "./career-manager.module.css";
 
@@ -108,6 +109,7 @@ export function CareerManager() {
               {career.club?.name ?? "Sem clube"} · {career.club?.currentDivision ?? "-"} · {career.season?.year ?? "-"}/rodada {career.season?.currentRound ?? 0}
             </span>
             <button onClick={() => void advance(career.id)} type="button">Avançar rodada</button>
+            <Link href={`/carreiras/${career.id}/elenco`}>Gerir elenco e tática</Link>
           </li>
         ))}
       </ul>

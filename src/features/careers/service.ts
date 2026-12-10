@@ -6,6 +6,7 @@ import {
   SeasonStatus,
   type PrismaClient,
 } from "@/generated/prisma/client";
+import { buildInitialSquad } from "@/features/squad/initial-squad";
 
 type CreateCareerInput =
   | { idempotencyKey: string; name: string; tier: "FREE" }
@@ -107,6 +108,7 @@ export async function createCareer(
         shortName: selected.club.shortName,
       },
     });
+    await transaction.player.createMany({ data: buildInitialSquad(game.id, gameClub.id) });
     await transaction.season.create({
       data: {
         gameId: game.id,
@@ -146,6 +148,25 @@ export async function advanceCareerRound(
       where: { id: game.seasons[0].id },
       data: { currentRound: { increment: 1 } },
     });
+    const players = await transaction.player.findMany({ where: { gameId } });
+    for (const player of players) {
+      const injuryRounds = Math.max(0, player.injuryRounds - 1);
+      const suspensionRounds = Math.max(0, player.suspensionRounds - 1);
+      await transaction.player.update({
+        where: { id: player.id },
+        data: {
+          fitness: Math.min(100, player.fitness + 2),
+          injuryRounds,
+          suspensionRounds,
+          status:
+            injuryRounds > 0
+              ? "INJURED"
+              : suspensionRounds > 0
+                ? "SUSPENDED"
+                : "AVAILABLE",
+        },
+      });
+    }
     await transaction.game.update({
       where: { id: gameId },
       data: { version: { increment: 1 } },

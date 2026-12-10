@@ -21,12 +21,16 @@ O seed contém somente nomes e dados fictícios para desenvolvimento e testes; n
 - `Competition`: competição versionada dentro de uma temporada;
 - `CompetitionClub`: participantes de uma competição;
 - `Fixture`: partida entre dois clubes da mesma carreira e competição.
+- `Tactic`: formação, titulares, reservas e instruções persistidas por carreira.
 
 ## Integridade
 
 Chaves estrangeiras compostas com `gameId` garantem que atleta, participante e partida não apontem para registros de outro save. A migration adiciona checks para atributos, valores financeiros, placares e clubes distintos em uma partida.
 
 Excluir um usuário remove suas carreiras e dados dependentes. Excluir um clube do catálogo é bloqueado enquanto houver uma carreira que o referencie.
+
+Jogadores mantêm status, rodadas de lesão/suspensão, condição e moral dentro da
+própria carreira. Checks no banco impedem valores fora das faixas válidas.
 
 ## Valores monetários
 

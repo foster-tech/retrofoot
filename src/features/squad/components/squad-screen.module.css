@@ -1,0 +1,9 @@
+.screen { display: grid; gap: 1rem; }
+.controls { display: flex; flex-wrap: wrap; gap: .6rem; }
+.controls select, .controls button, .tableWrap select { padding: .55rem; border: 1px solid var(--line); color: var(--foreground); background: var(--background); }
+.controls button { color: var(--background); background: var(--accent); font-weight: 700; cursor: pointer; }
+.tableWrap { overflow-x: auto; }
+.tableWrap table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.tableWrap th, .tableWrap td { padding: .55rem; border: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.tableWrap th { color: var(--accent); font-family: var(--font-mono); }
+.message { color: var(--accent); }
