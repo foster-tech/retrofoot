@@ -11,6 +11,7 @@ O seed contém somente nomes e dados fictícios para desenvolvimento e testes; n
 - `User`: proprietário das carreiras;
 - `Game`: save e raiz de isolamento do usuário;
 - `Club`: identidade do catálogo importado;
+- `ClubSeason`: divisão, ranking e versão do catálogo por ano-base;
 - `GameClub`: estado mutável do clube dentro de uma carreira;
 - `Player`: atleta pertencente a um único clube e carreira;
 - `Season`: temporada numerada e única por carreira;
