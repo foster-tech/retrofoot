@@ -133,3 +133,9 @@ os eventos são salvos e podem ser vistos ao reabrir a tela. Confira as regras e
 Em **Carreiras → Competições**, consulte o calendário, a classificação das Séries
 A–D, as chaves da Copa e o histórico por temporada. Veja os formatos e critérios
 de acesso e rebaixamento em [docs/competitions.md](docs/competitions.md).
+
+## Gestão do clube
+
+Em **Carreiras → Gestão do clube**, acompanhe o extrato, negocie jogadores,
+renove contratos e consulte propostas ao treinador. Confira as janelas e os
+critérios em [docs/club-management.md](docs/club-management.md).

@@ -1,9 +1,8 @@
 import { formations, selectLineup, type MatchPlayer } from "@/domain/simulation/lineups";
 import { defaultSubstitutions, simulateMatch, simulationVersion } from "@/domain/simulation/match";
-import { seededRandom } from "@/domain/simulation/random";
 import { type Game, type Prisma, type Season, type Tactic } from "@/generated/prisma/client";
 import { friendlyRulesVersion } from "@/features/competitions/calendar-store";
-import { buildInitialSquad } from "@/features/squad/initial-squad";
+import { buildRivalSquad } from "@/features/squad/initial-squad";
 
 import type { PlayedMatch } from "./round-types";
 
@@ -90,21 +89,12 @@ export async function simulateRoundMatches(database: Prisma.TransactionClient, g
     fixtures = await database.fixture.findMany(query);
   }
 
-  const players = await database.player.findMany({ where: { gameId: game.id } });
+  const players = await database.player.findMany({ where: { gameId: game.id, departureYear: null } });
   const clubsWithPlayers = new Set(players.map((player) => player.clubId));
   const playingClubs = new Set(fixtures.flatMap((fixture) => [fixture.homeClubId, fixture.awayClubId]));
   const missingClubs = [...playingClubs].filter((clubId) => !clubsWithPlayers.has(clubId));
-  const squads = missingClubs.flatMap((clubId) => {
-    const random = seededRandom(clubId);
-    const templates = buildInitialSquad(game.id, clubId);
-    const offset = 1 + Math.floor(random() * (templates.length - 1));
-    const strength = Math.floor(random() * 13) - 6;
-    return templates.map((player, index) => ({
-      ...player,
-      lastName: templates[(index + offset) % templates.length].lastName,
-      overall: player.overall + strength + Math.floor(random() * 7) - 3,
-    }));
-  });
+  const squads = missingClubs.flatMap((clubId) => buildRivalSquad(game.id, clubId, season.year)
+    .map((player) => ({ ...player, shirtNumber: null })));
   const squadBatchSize = 1_000;
   for (let offset = 0; offset < squads.length; offset += squadBatchSize) {
     players.push(...await database.player.createManyAndReturn({ data: squads.slice(offset, offset + squadBatchSize) }));

@@ -9,6 +9,10 @@ import {
 import { buildInitialSquad } from "@/features/squad/initial-squad";
 import { ensureSeasonCalendar } from "@/features/competitions/calendar-store";
 import { completeSeasonRound } from "@/features/competitions/progress";
+import { recordFirstClub } from "@/features/management/coach";
+import { openClubAccounts, settleRoundFinances } from "@/features/management/finances";
+import { simulateMarket } from "@/features/management/market";
+import { prepareWorldSquads } from "@/features/squad/season-roster";
 import { lockCareer } from "@/infrastructure/database/game-repository";
 
 import { readPlayedMatches, simulateRoundMatches } from "./round-matches";
@@ -123,11 +127,15 @@ export async function createCareer(
         year: selected.year,
       },
     });
-    await ensureSeasonCalendar(transaction, season);
-    return transaction.game.update({
+    const calendar = await ensureSeasonCalendar(transaction, season);
+    const started = await transaction.game.update({
       where: { id: game.id },
       data: { managedClubId: gameClub.id },
     });
+    await prepareWorldSquads(transaction, calendar);
+    await openClubAccounts(transaction, calendar);
+    await recordFirstClub(transaction, started, calendar);
+    return started;
   }, { timeout: 30_000 });
 }
 
@@ -162,9 +170,13 @@ export async function advanceCareerRound(
       throw new CareerRuleError("A rodada já foi atualizada.", "ROUND_CHANGED");
     }
     season = await ensureSeasonCalendar(transaction, season);
+    const resultingRound = season.currentRound + 1;
+    await recordFirstClub(transaction, game, season);
+    await openClubAccounts(transaction, season);
+    await simulateMarket(transaction, game, season, resultingRound);
     const tactic = await transaction.tactic.findUnique({ where: { gameId } });
     const fixtureIds = await simulateRoundMatches(transaction, game, season, tactic);
-    const resultingRound = season.currentRound + 1;
+    await settleRoundFinances(transaction, season, resultingRound, fixtureIds);
     await transaction.season.update({ where: { id: season.id }, data: { currentRound: resultingRound } });
     const active = await completeSeasonRound(transaction, game, season, resultingRound);
     await transaction.game.update({

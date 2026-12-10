@@ -4,7 +4,6 @@ import { cupPhaseDates, drawCup, knockout, phaseDates, roundRobin, seasonDates, 
 import { nextDivisions, type DivisionMembers, type LeagueOutcome } from "@/domain/competitions/pyramid";
 import { defaultSubstitutions } from "@/domain/simulation/match";
 import type { Game, Prisma, Season } from "@/generated/prisma/client";
-import { buildInitialSquad } from "@/features/squad/initial-squad";
 
 export const friendlyRulesVersion = "friendlies-1";
 
@@ -117,16 +116,9 @@ export async function startNextSeason(
   }
   const lostClub = game.managedClubId !== null && outcomes.D.relegated.includes(game.managedClubId);
   const managedClubId = lostClub ? entrants[0] : game.managedClubId;
-  if (lostClub && managedClubId) {
-    await database.tactic.deleteMany({ where: { gameId: game.id } });
-    if (!await database.player.count({ where: { gameId: game.id, clubId: managedClubId } })) {
-      await database.player.createMany({ data: buildInitialSquad(game.id, managedClubId) });
-    }
-  }
   await database.season.update({ where: { id: season.id }, data: { status: "FINISHED" } });
   const next = await database.season.create({
     data: { gameId: game.id, year: season.year + 1, sequence: season.sequence + 1, status: "ACTIVE" },
   });
-  await installCalendar(database, next, nextMembers);
-  return managedClubId;
+  return { season: await installCalendar(database, next, nextMembers), managedClubId };
 }

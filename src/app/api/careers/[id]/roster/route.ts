@@ -13,14 +13,18 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     ? (rawPosition as PlayerPosition)
     : undefined;
   try {
+    const database = getDatabaseClient();
     const players = await listRoster(
-      getDatabaseClient(),
+      database,
       userId,
       id,
       position,
       url.searchParams.get("sort") === "name" ? "name" : "overall",
     );
-    return Response.json({ players });
+    const season = await database.season.findFirst({ where: { gameId: id, status: "ACTIVE" }, orderBy: { sequence: "desc" } });
+    return Response.json({ players: players.map((player) => ({
+      ...player, salaryCents: player.salaryCents.toString(), age: (season?.year ?? 2027) - player.birthDate.getUTCFullYear(),
+    })) });
   } catch (error) {
     if (error instanceof SquadRuleError) return Response.json({ error: "NOT_FOUND" }, { status: 404 });
     throw error;
