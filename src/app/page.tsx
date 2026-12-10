@@ -1,4 +1,5 @@
 import styles from "./page.module.css";
+import Link from "next/link";
 
 const foundations = [
   {
@@ -30,6 +31,15 @@ export default function Home() {
           <span className={styles.statusLight} aria-hidden="true" />
           Fundação técnica pronta para evoluir
         </div>
+
+        <nav className={styles.actions} aria-label="Acesso à conta">
+          <Link className={styles.primaryAction} href="/cadastro">
+            Criar conta
+          </Link>
+          <Link className={styles.secondaryAction} href="/entrar">
+            Entrar
+          </Link>
+        </nav>
       </section>
 
       <section className={styles.panel} aria-labelledby="foundation-title">

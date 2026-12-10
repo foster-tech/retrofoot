@@ -64,6 +64,39 @@
   box-shadow: 0 0 12px var(--accent);
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.primaryAction,
+.secondaryAction {
+  padding: 0.8rem 1.1rem;
+  border: 1px solid var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.primaryAction {
+  color: var(--background);
+  background: var(--accent);
+}
+
+.secondaryAction {
+  color: var(--accent);
+  background: transparent;
+}
+
+.primaryAction:focus-visible,
+.secondaryAction:focus-visible {
+  outline: 3px solid var(--foreground);
+  outline-offset: 3px;
+}
+
 .panel {
   border: 1px solid var(--line);
   background: var(--surface);

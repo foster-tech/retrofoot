@@ -1,0 +1,8 @@
+.manager { display: grid; gap: 1rem; margin-top: 2rem; }
+.manager h2, .manager h3 { font-family: var(--font-mono); text-transform: uppercase; }
+.list { display: grid; gap: .75rem; list-style: none; }
+.list li, .form, .premium { display: grid; gap: .6rem; padding: 1rem; border: 1px solid var(--line); }
+.list span, .form p, .premium p { color: var(--muted); line-height: 1.5; }
+.manager button { padding: .65rem .8rem; border: 1px solid var(--accent); color: var(--background); background: var(--accent); font-weight: 700; cursor: pointer; }
+.form input, .form select { padding: .7rem; border: 1px solid var(--line); color: var(--foreground); background: var(--background); }
+.message { color: var(--accent); }

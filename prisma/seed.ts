@@ -22,21 +22,21 @@ async function seedDatabase(prisma: PrismaClient) {
   await prisma.$transaction(async (transaction) => {
     await transaction.user.upsert({
       where: { email: "alice@retrofoot.test" },
-      update: { displayName: "Alice Treinadora" },
+      update: { name: "Alice Treinadora" },
       create: {
         id: "seed-user-alice",
         email: "alice@retrofoot.test",
-        displayName: "Alice Treinadora",
+        name: "Alice Treinadora",
       },
     });
 
     await transaction.user.upsert({
       where: { email: "bruno@retrofoot.test" },
-      update: { displayName: "Bruno Treinador" },
+      update: { name: "Bruno Treinador" },
       create: {
         id: "seed-user-bruno",
         email: "bruno@retrofoot.test",
-        displayName: "Bruno Treinador",
+        name: "Bruno Treinador",
       },
     });
 
