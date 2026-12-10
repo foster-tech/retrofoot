@@ -1,0 +1,27 @@
+.screen, .form, .fields { display: grid; gap: .85rem; min-width: 0; }
+.form { padding: 1rem; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); }
+.fields { border: 0; }
+.marketGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: .85rem; }
+.form label { display: grid; gap: .3rem; }
+.form input, .form select { min-height: 44px; width: 100%; min-width: 0; border-radius: 4px; }
+.reference { color: var(--muted); font-size: .84rem; }
+.links { display: flex; flex-wrap: wrap; gap: .55rem; }
+.links a, .form input, .form select { padding: .5rem .65rem; color: var(--foreground); background: var(--background); border: 1px solid var(--line); }
+.links a { display: inline-flex; align-items: center; min-height: 44px; border-radius: 4px; }
+.links a[aria-current] { color: var(--background); background: var(--accent); }
+.form select { width: 100%; min-width: 0; }
+.form button { justify-self: start; cursor: pointer; }
+.form button:disabled { opacity: .5; cursor: default; }
+.tableWrap { overflow-x: auto; }
+.tableWrap table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.tableWrap caption { text-align: left; padding-bottom: .55rem; font-weight: 700; }
+.tableWrap th, .tableWrap td { padding: .55rem; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.list { display: grid; gap: .5rem; list-style: none; }
+.list li { padding: .55rem 0; border-top: 1px solid var(--line); }
+.balance { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); align-items: center; }
+.balance p { display: grid; gap: .2rem; color: var(--muted); }
+.balance strong { color: var(--accent); font: 700 clamp(1.1rem, 3vw, 1.65rem) var(--font-mono); }
+.contract { border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+.contract summary { min-height: 52px; padding: .85rem; cursor: pointer; }
+.contract summary span { color: var(--muted); margin-inline-start: .65rem; }
+.contract form { border: 0; border-top: 1px solid var(--line); }

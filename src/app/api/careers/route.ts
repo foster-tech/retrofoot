@@ -1,0 +1,32 @@
+import { authenticatedUserId } from "@/features/auth/session";
+import { createCareer, CareerRuleError, listCareers } from "@/features/careers/service";
+import { createCareerSchema } from "@/features/careers/validation";
+import { getDatabaseClient } from "@/infrastructure/database/client";
+
+export async function GET(request: Request) {
+  const userId = await authenticatedUserId(request.headers);
+  if (!userId) return Response.json({ error: "UNAUTHORIZED" }, { status: 401 });
+  const database = getDatabaseClient();
+  const [careers, user] = await Promise.all([
+    listCareers(database, userId),
+    database.user.findUnique({ where: { id: userId }, select: { entitlement: true } }),
+  ]);
+  return Response.json({ careers, entitlement: user?.entitlement ?? "FREE" });
+}
+
+export async function POST(request: Request) {
+  const userId = await authenticatedUserId(request.headers);
+  if (!userId) return Response.json({ error: "UNAUTHORIZED" }, { status: 401 });
+  const parsed = createCareerSchema.safeParse(await request.json());
+  if (!parsed.success) return Response.json({ error: "INVALID_INPUT" }, { status: 400 });
+
+  try {
+    const career = await createCareer(getDatabaseClient(), userId, parsed.data);
+    return Response.json({ career }, { status: 201 });
+  } catch (error) {
+    if (error instanceof CareerRuleError) {
+      return Response.json({ error: error.code }, { status: error.code === "FORBIDDEN" ? 403 : 409 });
+    }
+    throw error;
+  }
+}

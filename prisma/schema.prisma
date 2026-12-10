@@ -1,0 +1,491 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum GameStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum Entitlement {
+  FREE
+  PREMIUM
+}
+
+enum SubscriptionStatus {
+  NONE
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+
+enum CareerTier {
+  FREE
+  PREMIUM
+}
+
+enum Division {
+  A
+  B
+  C
+  D
+}
+
+enum PlayerPosition {
+  GOALKEEPER
+  RIGHT_BACK
+  LEFT_BACK
+  CENTER_BACK
+  DEFENSIVE_MIDFIELDER
+  MIDFIELDER
+  ATTACKING_MIDFIELDER
+  WINGER
+  FORWARD
+}
+
+enum PlayerStatus {
+  AVAILABLE
+  INJURED
+  SUSPENDED
+}
+
+enum TacticalStyle {
+  BALANCED
+  ATTACKING
+  DEFENSIVE
+  COUNTER_ATTACK
+}
+
+enum TrainingFocus {
+  BALANCED
+  FITNESS
+  MORALE
+}
+
+enum SeasonStatus {
+  PLANNED
+  ACTIVE
+  FINISHED
+}
+
+enum CompetitionType {
+  LEAGUE
+  CUP
+}
+
+enum FixtureStatus {
+  SCHEDULED
+  PLAYED
+  POSTPONED
+  CANCELLED
+}
+
+enum LedgerKind {
+  OPENING
+  GATE
+  PRIZE
+  PAYROLL
+  TRANSFER_IN
+  TRANSFER_OUT
+}
+
+enum DepartureReason {
+  RETIRED
+  CONTRACT_ENDED
+}
+
+enum CoachMoveKind {
+  STARTED
+  HIRED
+  DISMISSED
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique @db.VarChar(320)
+  emailVerified Boolean   @default(false) @map("email_verified")
+  name          String    @map("display_name") @db.VarChar(120)
+  image         String?   @db.VarChar(2048)
+  entitlement   Entitlement @default(FREE)
+  subscriptionStatus SubscriptionStatus @default(NONE) @map("subscription_status")
+  stripeCustomerId String? @unique @map("stripe_customer_id") @db.VarChar(255)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  accounts      Account[]
+  sessions      Session[]
+  games         Game[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  token     String   @unique @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ipAddress String?  @map("ip_address") @db.VarChar(64)
+  userAgent String?  @map("user_agent") @db.Text
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String    @map("account_id") @db.VarChar(255)
+  providerId            String    @map("provider_id") @db.VarChar(120)
+  userId                String    @map("user_id")
+  accessToken           String?   @map("access_token") @db.Text
+  refreshToken          String?   @map("refresh_token") @db.Text
+  idToken               String?   @map("id_token") @db.Text
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(3)
+  scope                 String?   @db.Text
+  password              String?   @db.Text
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String    @id @default(cuid())
+  identifier String    @db.VarChar(255)
+  value      String    @db.Text
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime? @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime? @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+model Game {
+  id        String     @id @default(cuid())
+  userId    String     @map("user_id")
+  name      String     @db.VarChar(120)
+  status    GameStatus @default(ACTIVE)
+  tier      CareerTier @default(FREE)
+  managedClubId String? @map("managed_club_id")
+  creationKey String? @map("creation_key") @db.VarChar(120)
+  version Int @default(0)
+  coachReputation Int @default(25) @map("coach_reputation")
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clubs     GameClub[]
+  seasons   Season[]
+  commands  GameCommand[]
+  tactic    Tactic?
+  ledger    ClubLedger[]
+  deals     TransferDeal[]
+  coachMoves CoachMove[]
+  coachOffers CoachOffer[]
+
+  @@unique([userId, creationKey])
+  @@index([userId, updatedAt])
+  @@map("games")
+}
+
+model GameCommand {
+  id             String   @id @default(cuid())
+  gameId         String   @map("game_id")
+  idempotencyKey String   @map("idempotency_key") @db.VarChar(120)
+  resultingRound Int      @map("resulting_round")
+  fixtureIds     String[] @default([]) @map("fixture_ids")
+  seasonYear     Int?     @map("season_year")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  game           Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, idempotencyKey])
+  @@map("game_commands")
+}
+
+model BillingEvent {
+  id              String   @id @default(cuid())
+  providerEventId String   @unique @map("provider_event_id") @db.VarChar(255)
+  type            String   @db.VarChar(120)
+  processedAt     DateTime @default(now()) @map("processed_at") @db.Timestamptz(3)
+
+  @@map("billing_events")
+}
+
+model Club {
+  id          String       @id @default(cuid())
+  slug        String       @unique @db.VarChar(100)
+  name        String       @db.VarChar(160)
+  shortName   String       @map("short_name") @db.VarChar(40)
+  stateCode   String?      @map("state_code") @db.Char(2)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  careerClubs GameClub[]
+  seasons     ClubSeason[]
+
+  @@map("clubs")
+}
+
+model ClubSeason {
+  clubId         String   @map("club_id")
+  year           Int
+  division       Division
+  ranking        Int
+  source         String   @db.VarChar(80)
+  catalogVersion String   @map("catalog_version") @db.VarChar(40)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  club           Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@id([clubId, year])
+  @@unique([year, division, ranking])
+  @@index([year, division])
+  @@map("club_seasons")
+}
+
+model GameClub {
+  id                 String            @id @default(cuid())
+  gameId             String            @map("game_id")
+  clubId             String            @map("club_id")
+  name               String            @db.VarChar(160)
+  shortName          String            @map("short_name") @db.VarChar(40)
+  currentDivision    Division          @map("current_division")
+  budgetCents        BigInt            @default(0) @map("budget_cents")
+  wageArrearsCents   BigInt            @default(0) @map("wage_arrears_cents")
+  reputation         Int               @default(50)
+  trainingFocus      TrainingFocus     @default(BALANCED) @map("training_focus")
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  game               Game              @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  club               Club              @relation(fields: [clubId], references: [id], onDelete: Restrict)
+  players            Player[]
+  competitionEntries CompetitionClub[]
+  homeFixtures       Fixture[]         @relation("HomeClub")
+  awayFixtures       Fixture[]         @relation("AwayClub")
+  ledger             ClubLedger[]
+  sales              TransferDeal[]    @relation("Seller")
+  purchases          TransferDeal[]    @relation("Buyer")
+  coachMoves         CoachMove[]
+  coachOffers        CoachOffer[]
+
+  @@unique([gameId, id])
+  @@unique([gameId, clubId])
+  @@index([gameId, currentDivision])
+  @@map("game_clubs")
+}
+
+model Player {
+  id               String         @id @default(cuid())
+  gameId           String         @map("game_id")
+  clubId           String         @map("club_id")
+  firstName        String         @map("first_name") @db.VarChar(80)
+  lastName         String         @map("last_name") @db.VarChar(120)
+  birthDate        DateTime       @map("birth_date") @db.Date
+  position         PlayerPosition
+  shirtNumber      Int?           @map("shirt_number")
+  overall          Int
+  potential        Int
+  fitness          Int            @default(100)
+  morale           Int            @default(50)
+  status           PlayerStatus   @default(AVAILABLE)
+  injuryRounds     Int            @default(0) @map("injury_rounds")
+  suspensionRounds Int            @default(0) @map("suspension_rounds")
+  salaryCents      BigInt         @default(0) @map("salary_cents")
+  contractEndsYear Int            @map("contract_ends_year")
+  departureYear    Int?           @map("departure_year")
+  departureReason  DepartureReason? @map("departure_reason")
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  club             GameClub       @relation(fields: [gameId, clubId], references: [gameId, id], onDelete: Cascade)
+  deals            TransferDeal[]
+
+  @@unique([gameId, id])
+  @@unique([gameId, clubId, shirtNumber])
+  @@index([gameId, clubId, position])
+  @@map("players")
+}
+
+model ClubLedger {
+  id              String     @id @default(cuid())
+  gameId          String     @map("game_id")
+  clubId          String     @map("club_id")
+  year            Int
+  round           Int
+  kind            LedgerKind
+  amountCents     BigInt     @map("amount_cents")
+  obligationCents BigInt?    @map("obligation_cents")
+  sourceKey       String     @map("source_key") @db.VarChar(120)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  game            Game       @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  club            GameClub   @relation(fields: [gameId, clubId], references: [gameId, id], onDelete: Cascade)
+
+  @@unique([gameId, clubId, sourceKey])
+  @@index([gameId, clubId, year, round])
+  @@map("club_ledger")
+}
+
+model TransferDeal {
+  id          String   @id @default(cuid())
+  gameId      String   @map("game_id")
+  playerId    String   @map("player_id")
+  sellerId    String   @map("seller_id")
+  buyerId     String   @map("buyer_id")
+  requestKey  String   @map("request_key") @db.VarChar(120)
+  year        Int
+  round       Int
+  accepted    Boolean
+  feeCents    BigInt   @map("fee_cents")
+  salaryCents BigInt   @map("salary_cents")
+  years       Int
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  game        Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  player      Player   @relation(fields: [gameId, playerId], references: [gameId, id], onDelete: Cascade)
+  seller      GameClub @relation("Seller", fields: [gameId, sellerId], references: [gameId, id], onDelete: Cascade)
+  buyer       GameClub @relation("Buyer", fields: [gameId, buyerId], references: [gameId, id], onDelete: Cascade)
+
+  @@unique([gameId, requestKey])
+  @@index([gameId, year, round])
+  @@map("transfer_deals")
+}
+
+model CoachOffer {
+  id                 String    @id @default(cuid())
+  gameId             String    @map("game_id")
+  clubId             String    @map("club_id")
+  year               Int
+  requiredReputation Int       @map("required_reputation")
+  acceptedAt         DateTime? @map("accepted_at") @db.Timestamptz(3)
+  game               Game      @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  club               GameClub  @relation(fields: [gameId, clubId], references: [gameId, id], onDelete: Cascade)
+
+  @@unique([gameId, year, clubId])
+  @@map("coach_offers")
+}
+
+model CoachMove {
+  id          String        @id @default(cuid())
+  gameId      String        @map("game_id")
+  clubId      String        @map("club_id")
+  year        Int
+  round       Int
+  kind        CoachMoveKind
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  game        Game          @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  club        GameClub      @relation(fields: [gameId, clubId], references: [gameId, id], onDelete: Cascade)
+
+  @@index([gameId, year, round])
+  @@map("coach_moves")
+}
+
+model Tactic {
+  id        String        @id @default(cuid())
+  gameId    String        @unique @map("game_id")
+  formation String        @db.VarChar(20)
+  style     TacticalStyle @default(BALANCED)
+  starters  String[]
+  reserves  String[]
+  pressing  Int           @default(50)
+  tempo     Int           @default(50)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  game      Game          @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@map("tactics")
+}
+
+model Season {
+  id           String        @id @default(cuid())
+  gameId       String        @map("game_id")
+  sequence     Int
+  year         Int
+  status       SeasonStatus  @default(PLANNED)
+  currentRound Int           @default(0) @map("current_round")
+  calendarStartRound Int?    @map("calendar_start_round")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  game         Game          @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  competitions Competition[]
+
+  @@unique([gameId, id])
+  @@unique([gameId, sequence])
+  @@unique([gameId, year])
+  @@map("seasons")
+}
+
+model Competition {
+  id           String            @id @default(cuid())
+  gameId       String            @map("game_id")
+  seasonId     String            @map("season_id")
+  type         CompetitionType
+  division     Division?
+  name         String            @db.VarChar(160)
+  rulesVersion String            @map("rules_version") @db.VarChar(40)
+  rules        Json
+  outcome      Json?
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  season       Season            @relation(fields: [gameId, seasonId], references: [gameId, id], onDelete: Cascade)
+  entries      CompetitionClub[]
+  fixtures     Fixture[]
+
+  @@unique([gameId, id])
+  @@unique([seasonId, type, name])
+  @@index([gameId, seasonId])
+  @@map("competitions")
+}
+
+model CompetitionClub {
+  gameId        String      @map("game_id")
+  competitionId String      @map("competition_id")
+  clubId        String      @map("club_id")
+  seed          Int?
+  competition   Competition @relation(fields: [gameId, competitionId], references: [gameId, id], onDelete: Cascade)
+  club          GameClub    @relation(fields: [gameId, clubId], references: [gameId, id], onDelete: Cascade)
+
+  @@id([competitionId, clubId])
+  @@index([gameId, clubId])
+  @@map("competition_clubs")
+}
+
+model Fixture {
+  id             String        @id @default(cuid())
+  gameId         String        @map("game_id")
+  competitionId  String        @map("competition_id")
+  homeClubId     String        @map("home_club_id")
+  awayClubId     String        @map("away_club_id")
+  round          Int
+  phase          Int?
+  groupNumber    Int?          @map("group_number")
+  tieNumber      Int?          @map("tie_number")
+  kickoffAt      DateTime?     @map("kickoff_at") @db.Timestamptz(3)
+  status         FixtureStatus @default(SCHEDULED)
+  homeScore      Int?          @map("home_score")
+  awayScore      Int?          @map("away_score")
+  simulationSeed String?       @map("simulation_seed") @db.VarChar(120)
+  simulationVersion Int        @default(0) @map("simulation_version")
+  events         Json?
+  statistics     Json?
+  homeDiscipline Int           @default(0) @map("home_discipline")
+  awayDiscipline Int           @default(0) @map("away_discipline")
+  decider        Json?
+  playedAt       DateTime?     @map("played_at") @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  competition    Competition   @relation(fields: [gameId, competitionId], references: [gameId, id], onDelete: Cascade)
+  homeClub       GameClub      @relation("HomeClub", fields: [gameId, homeClubId], references: [gameId, id], onDelete: Cascade)
+  awayClub       GameClub      @relation("AwayClub", fields: [gameId, awayClubId], references: [gameId, id], onDelete: Cascade)
+
+  @@unique([competitionId, round, homeClubId, awayClubId])
+  @@index([gameId, status, kickoffAt])
+  @@index([competitionId, round])
+  @@map("fixtures")
+}
