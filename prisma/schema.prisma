@@ -48,6 +48,25 @@ enum PlayerPosition {
   FORWARD
 }
 
+enum PlayerStatus {
+  AVAILABLE
+  INJURED
+  SUSPENDED
+}
+
+enum TacticalStyle {
+  BALANCED
+  ATTACKING
+  DEFENSIVE
+  COUNTER_ATTACK
+}
+
+enum TrainingFocus {
+  BALANCED
+  FITNESS
+  MORALE
+}
+
 enum SeasonStatus {
   PLANNED
   ACTIVE
@@ -147,6 +166,7 @@ model Game {
   clubs     GameClub[]
   seasons   Season[]
   commands  GameCommand[]
+  tactic    Tactic?
 
   @@unique([userId, creationKey])
   @@index([userId, updatedAt])
@@ -214,6 +234,7 @@ model GameClub {
   currentDivision    Division          @map("current_division")
   budgetCents        BigInt            @default(0) @map("budget_cents")
   reputation         Int               @default(50)
+  trainingFocus      TrainingFocus     @default(BALANCED) @map("training_focus")
   createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
   game               Game              @relation(fields: [gameId], references: [id], onDelete: Cascade)
@@ -242,6 +263,9 @@ model Player {
   potential        Int
   fitness          Int            @default(100)
   morale           Int            @default(50)
+  status           PlayerStatus   @default(AVAILABLE)
+  injuryRounds     Int            @default(0) @map("injury_rounds")
+  suspensionRounds Int            @default(0) @map("suspension_rounds")
   salaryCents      BigInt         @default(0) @map("salary_cents")
   contractEndsYear Int            @map("contract_ends_year")
   createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -251,6 +275,22 @@ model Player {
   @@unique([gameId, clubId, shirtNumber])
   @@index([gameId, clubId, position])
   @@map("players")
+}
+
+model Tactic {
+  id        String        @id @default(cuid())
+  gameId    String        @unique @map("game_id")
+  formation String        @db.VarChar(20)
+  style     TacticalStyle @default(BALANCED)
+  starters  String[]
+  reserves  String[]
+  pressing  Int           @default(50)
+  tempo     Int           @default(50)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  game      Game          @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@map("tactics")
 }
 
 model Season {
