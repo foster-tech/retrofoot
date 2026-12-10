@@ -84,6 +84,7 @@ O projeto usa PostgreSQL e Prisma. O modelo mantém o catálogo de clubes separa
 npm run db:generate
 npm run db:migrate:dev -- --name nome_da_migration
 npm run db:seed
+npm run db:import:catalog
 ```
 
 Em ambientes publicados, aplique somente migrations versionadas:
@@ -99,3 +100,7 @@ npm run test:db
 ```
 
 Nunca execute reset, rollback manual ou migration destrutiva sem aprovação humana e backup adequado.
+
+## Dataset do jogo
+
+O ano-base inicial é 2027. O catálogo contém 124 clubes fictícios e regras próprias, explicitamente não oficiais, para as quatro divisões e a copa. Origem, licença e limites de uso estão documentados em [docs/dataset.md](docs/dataset.md).

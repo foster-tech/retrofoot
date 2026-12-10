@@ -1,0 +1,152 @@
+import type { SeasonRules } from "./types";
+
+const leagueTiebreakers = [
+  "wins",
+  "goalDifference",
+  "goalsFor",
+  "headToHead",
+  "fairPlay",
+  "deterministicDraw",
+] as const;
+
+export const seasonRules2027 = {
+  year: 2027,
+  version: "retrofoot-2027.1",
+  official: false,
+  leagues: {
+    A: {
+      division: "A",
+      participants: 20,
+      pointsForWin: 3,
+      pointsForDraw: 1,
+      promotionSlots: 0,
+      relegationSlots: 4,
+      phases: [
+        {
+          id: "league",
+          format: "DOUBLE_ROUND_ROBIN",
+          participants: 20,
+          legs: 2,
+        },
+      ],
+      tiebreakers: leagueTiebreakers,
+    },
+    B: {
+      division: "B",
+      participants: 20,
+      pointsForWin: 3,
+      pointsForDraw: 1,
+      promotionSlots: 4,
+      relegationSlots: 4,
+      phases: [
+        {
+          id: "league",
+          format: "DOUBLE_ROUND_ROBIN",
+          participants: 20,
+          legs: 2,
+        },
+      ],
+      tiebreakers: leagueTiebreakers,
+    },
+    C: {
+      division: "C",
+      participants: 20,
+      pointsForWin: 3,
+      pointsForDraw: 1,
+      promotionSlots: 4,
+      relegationSlots: 4,
+      phases: [
+        {
+          id: "classification",
+          format: "SINGLE_ROUND_ROBIN",
+          participants: 20,
+          legs: 1,
+          qualify: 8,
+        },
+        {
+          id: "promotion-groups",
+          format: "GROUPS",
+          participants: 8,
+          groups: 2,
+          clubsPerGroup: 4,
+          legs: 2,
+          qualify: 4,
+        },
+        {
+          id: "final",
+          format: "KNOCKOUT",
+          participants: 2,
+          legs: 2,
+        },
+      ],
+      tiebreakers: leagueTiebreakers,
+    },
+    D: {
+      division: "D",
+      participants: 64,
+      pointsForWin: 3,
+      pointsForDraw: 1,
+      promotionSlots: 4,
+      relegationSlots: 4,
+      phases: [
+        {
+          id: "regional-groups",
+          format: "GROUPS",
+          participants: 64,
+          groups: 8,
+          clubsPerGroup: 8,
+          legs: 2,
+          qualify: 32,
+        },
+        {
+          id: "round-of-32",
+          format: "KNOCKOUT",
+          participants: 32,
+          legs: 2,
+          qualify: 16,
+        },
+        {
+          id: "round-of-16",
+          format: "KNOCKOUT",
+          participants: 16,
+          legs: 2,
+          qualify: 8,
+        },
+        {
+          id: "quarterfinals",
+          format: "KNOCKOUT",
+          participants: 8,
+          legs: 2,
+          qualify: 4,
+        },
+        {
+          id: "semifinals",
+          format: "KNOCKOUT",
+          participants: 4,
+          legs: 2,
+          qualify: 2,
+        },
+        {
+          id: "final",
+          format: "KNOCKOUT",
+          participants: 2,
+          legs: 2,
+        },
+      ],
+      tiebreakers: leagueTiebreakers,
+    },
+  },
+  cup: {
+    participants: 64,
+    phases: 6,
+    format: "SEEDED_KNOCKOUT",
+    legsByPhase: [1, 1, 2, 2, 2, 2],
+    extraTimeFromPhase: 3,
+    qualificationSlots: {
+      A: 20,
+      B: 20,
+      C: 16,
+      D: 8,
+    },
+  },
+} as const satisfies SeasonRules;

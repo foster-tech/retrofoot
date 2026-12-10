@@ -14,8 +14,11 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
-    "test": "npm run test:db",
-    "test:db": "tsx --test tests/integration/database.test.ts"
+    "db:import:catalog": "tsx scripts/import-season-catalog.ts",
+    "test": "npm run test:unit",
+    "test:unit": "tsx --test tests/unit/*.test.ts",
+    "test:db": "tsx --test tests/integration/*.test.ts",
+    "test:all": "npm run test:unit && npm run test:db"
   },
   "engines": {
     "node": ">=20.9.0",

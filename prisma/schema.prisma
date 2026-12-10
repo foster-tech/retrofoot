@@ -76,16 +76,34 @@ model Game {
 }
 
 model Club {
-  id          String     @id @default(cuid())
-  slug        String     @unique @db.VarChar(100)
-  name        String     @db.VarChar(160)
-  shortName   String     @map("short_name") @db.VarChar(40)
-  stateCode   String?    @map("state_code") @db.Char(2)
-  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id          String       @id @default(cuid())
+  slug        String       @unique @db.VarChar(100)
+  name        String       @db.VarChar(160)
+  shortName   String       @map("short_name") @db.VarChar(40)
+  stateCode   String?      @map("state_code") @db.Char(2)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
   careerClubs GameClub[]
+  seasons     ClubSeason[]
 
   @@map("clubs")
+}
+
+model ClubSeason {
+  clubId         String   @map("club_id")
+  year           Int
+  division       Division
+  ranking        Int
+  source         String   @db.VarChar(80)
+  catalogVersion String   @map("catalog_version") @db.VarChar(40)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  club           Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@id([clubId, year])
+  @@unique([year, division, ranking])
+  @@index([year, division])
+  @@map("club_seasons")
 }
 
 model GameClub {
