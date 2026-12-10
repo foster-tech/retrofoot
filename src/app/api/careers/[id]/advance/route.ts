@@ -1,6 +1,7 @@
 import { authenticatedUserId } from "@/features/auth/session";
 import { advanceCareerRound, CareerRuleError, getLatestRound } from "@/features/careers/service";
 import { advanceCareerSchema } from "@/features/careers/validation";
+import { authorizeGameWrite, readGameJson } from "@/features/careers/write-request";
 import { getDatabaseClient } from "@/infrastructure/database/client";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -21,9 +22,11 @@ export async function POST(
   request: Request,
   context: RouteContext,
 ) {
-  const userId = await authenticatedUserId(request.headers);
-  if (!userId) return Response.json({ error: "UNAUTHORIZED" }, { status: 401 });
-  const parsed = advanceCareerSchema.safeParse(await request.json().catch(() => null));
+  const userId = await authorizeGameWrite(request);
+  if (userId instanceof Response) return userId;
+  const input = await readGameJson(request);
+  if (input instanceof Response) return input;
+  const parsed = advanceCareerSchema.safeParse(input.value);
   if (!parsed.success) return Response.json({ error: "INVALID_INPUT" }, { status: 400 });
 
   try {

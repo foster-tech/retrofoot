@@ -119,8 +119,18 @@ model User {
   accounts      Account[]
   sessions      Session[]
   games         Game[]
+  gameWriteQuota GameWriteQuota?
 
   @@map("users")
+}
+
+model GameWriteQuota {
+  userId          String   @id @map("user_id")
+  windowStartedAt DateTime @map("window_started_at") @db.Timestamptz(3)
+  attempts        Int
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("game_write_quotas")
 }
 
 model Session {

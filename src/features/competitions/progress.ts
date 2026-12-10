@@ -80,6 +80,11 @@ export async function completeSeasonRound(database: Prisma.TransactionClient, ga
   const current = { activeYear: season.year, activeRound: round, managedClubId: game.managedClubId };
   if (season.calendarStartRound === null) return current;
   const dates = seasonDates(rules, season.calendarStartRound);
+  const phaseEnds = [
+    ...Object.values(rules.leagues).flatMap((league) => phaseDates(league.phases, dates.league)),
+    ...cupPhaseDates(rules.cup.legsByPhase, dates.cup),
+  ];
+  if (!phaseEnds.some((phase) => phase.at(-1) === round)) return current;
   const competitions = await database.competition.findMany({
     where: { seasonId: season.id, rulesVersion: rules.version },
   });

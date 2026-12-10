@@ -39,10 +39,10 @@ O atalho abaixo executa lint, typecheck, testes unitários e build:
 npm run verify
 ```
 
-A integração contínua também valida as migrations e os testes de banco em um
-PostgreSQL descartável, além de analisar vulnerabilidades das dependências. Os
-jobs, comandos locais equivalentes e a proteção recomendada para `main` estão
-documentados em [docs/ci.md](docs/ci.md).
+A integração contínua valida as migrations, os testes de banco e o fluxo de
+carreira no navegador em uma homologação temporária. Veja como reproduzir a
+validação e recuperar uma publicação em [Integração contínua](docs/ci.md) e
+[Publicação e recuperação](docs/release.md).
 
 ## Arquitetura
 

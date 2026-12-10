@@ -63,44 +63,29 @@ export async function createCareer(
   input: CreateCareerInput,
   random: () => number = Math.random,
 ) {
-  const existing = await database.game.findUnique({
-    where: { userId_creationKey: { userId, creationKey: input.idempotencyKey } },
-  });
-  if (existing) return existing;
-
-  const [user, careerCount] = await Promise.all([
-    database.user.findUnique({ where: { id: userId } }),
-    database.game.count({ where: { userId, status: GameStatus.ACTIVE } }),
-  ]);
-
-  if (!user) throw new CareerRuleError("Usuário não encontrado.", "NOT_FOUND");
-  if (careerCount >= maxCareers()) {
-    throw new CareerRuleError("Limite de carreiras atingido.", "LIMIT_REACHED");
-  }
-  if (input.tier === "PREMIUM" && user.entitlement !== Entitlement.PREMIUM) {
-    throw new CareerRuleError("Assinatura Premium necessária.", "FORBIDDEN");
-  }
-
-  const eligible = await database.clubSeason.findMany({
-    where: {
-      year: 2027,
-      ...(input.tier === "FREE"
-        ? { division: Division.D }
-        : { clubId: input.clubId }),
-    },
-    include: { club: true },
-    orderBy: { ranking: "asc" },
-  });
-
-  const selected =
-    input.tier === "FREE"
-      ? eligible[Math.floor(random() * eligible.length)]
-      : eligible[0];
-  if (!selected) {
-    throw new CareerRuleError("Clube não elegível para a temporada.", "CLUB_NOT_ELIGIBLE");
-  }
-
   return database.$transaction(async (transaction) => {
+    const [user] = await transaction.$queryRaw<{ entitlement: Entitlement }[]>`
+      SELECT entitlement::text AS entitlement FROM users WHERE id = ${userId} FOR UPDATE
+    `;
+    if (!user) throw new CareerRuleError("Usuário não encontrado.", "NOT_FOUND");
+    const existing = await transaction.game.findUnique({
+      where: { userId_creationKey: { userId, creationKey: input.idempotencyKey } },
+    });
+    if (existing) return existing;
+
+    const count = await transaction.game.count({ where: { userId, status: GameStatus.ACTIVE } });
+    if (count >= maxCareers()) throw new CareerRuleError("Limite de carreiras atingido.", "LIMIT_REACHED");
+    if (input.tier === "PREMIUM" && user.entitlement !== Entitlement.PREMIUM) {
+      throw new CareerRuleError("Assinatura Premium necessária.", "FORBIDDEN");
+    }
+
+    const eligible = await transaction.clubSeason.findMany({
+      where: { year: 2027, ...(input.tier === "FREE" ? { division: Division.D } : { clubId: input.clubId }) },
+      include: { club: true }, orderBy: { ranking: "asc" },
+    });
+    const selected = input.tier === "FREE" ? eligible[Math.floor(random() * eligible.length)] : eligible[0];
+    if (!selected) throw new CareerRuleError("Clube não elegível para a temporada.", "CLUB_NOT_ELIGIBLE");
+
     const game = await transaction.game.create({
       data: {
         creationKey: input.idempotencyKey,
@@ -149,7 +134,7 @@ export async function advanceCareerRound(
 ) {
   return database.$transaction(async (transaction) => {
     const game = await lockCareer(transaction, userId, gameId);
-    if (!game) throw new CareerRuleError("Carreira não encontrada.", "NOT_FOUND");
+    if (!game || game.status !== GameStatus.ACTIVE) throw new CareerRuleError("Carreira não encontrada.", "NOT_FOUND");
     const previous = await transaction.gameCommand.findUnique({
       where: { gameId_idempotencyKey: { gameId, idempotencyKey } },
     });
@@ -172,7 +157,6 @@ export async function advanceCareerRound(
     season = await ensureSeasonCalendar(transaction, season);
     const resultingRound = season.currentRound + 1;
     await recordFirstClub(transaction, game, season);
-    await openClubAccounts(transaction, season);
     await simulateMarket(transaction, game, season, resultingRound);
     const tactic = await transaction.tactic.findUnique({ where: { gameId } });
     const fixtureIds = await simulateRoundMatches(transaction, game, season, tactic);

@@ -10,8 +10,9 @@ O workflow possui três jobs independentes:
 
 - **Quality**: instala pelo lockfile e executa lint, typecheck, testes unitários
   e build com `npm run verify`;
-- **Database**: sobe um PostgreSQL 17 descartável, aplica todas as migrations,
-  executa o seed e a importação do catálogo e roda os testes de integração;
+- **Database** aplica as migrations e roda os testes de integração no
+  PostgreSQL 17. O job restaura um backup em outro banco, mede a simulação de
+  duas temporadas e valida o pacote de publicação com Chromium.
 - **Dependency audit**: analisa apenas dependências de produção e falha em
   vulnerabilidades de severidade `critical`.
 
@@ -39,9 +40,9 @@ npm run ci:database
 ```
 
 As credenciais acima são apenas um exemplo local para um banco descartável.
-Credenciais reais não devem ser adicionadas ao repositório, ao workflow ou aos
-logs. O CI usa somente credenciais efêmeras do service container e não requer
-GitHub Actions secrets.
+O GitHub Actions gera credenciais efêmeras para a homologação. As etapas
+executadas no runner e os comandos para verificar o pacote estão descritos
+no [guia de publicação e recuperação](release.md).
 
 ## Análise de dependências
 

@@ -13,9 +13,11 @@ function subscriptionState(status: Stripe.Subscription.Status) {
 }
 
 export async function processStripeEvent(database: PrismaClient, event: Stripe.Event) {
-  if (await database.billingEvent.findUnique({ where: { providerEventId: event.id } })) return;
-
   await database.$transaction(async (transaction) => {
+    const claim = await transaction.billingEvent.createMany({
+      data: { providerEventId: event.id, type: event.type }, skipDuplicates: true,
+    });
+    if (!claim.count) return;
     if (event.type === "checkout.session.completed") {
       const session = event.data.object;
       const userId = session.client_reference_id ?? session.metadata?.userId;
@@ -41,9 +43,5 @@ export async function processStripeEvent(database: PrismaClient, event: Stripe.E
         });
       }
     }
-
-    await transaction.billingEvent.create({
-      data: { providerEventId: event.id, type: event.type },
-    });
   });
 }
