@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { matchMinutes, type MatchEvent } from "@/domain/simulation/match";
 import type { RoundView } from "@/features/careers/round-types";
 
 import styles from "./round-screen.module.css";
+import shell from "./career-shell.module.css";
 
 function eventText(event: MatchEvent) {
   switch (event.type) {
@@ -19,10 +21,12 @@ function eventText(event: MatchEvent) {
 
 export function RoundScreen({ gameId }: { gameId: string }) {
   const endpoint = `/api/careers/${gameId}/advance`;
+  const router = useRouter();
   const [round, setRound] = useState<RoundView>();
   const [selectedMatch, setSelectedMatch] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [reload, setReload] = useState(0);
   const [minute, setMinute] = useState(matchMinutes);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -37,7 +41,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
       if (!controller.signal.aborted) setMessage("Não foi possível carregar a rodada.");
     });
     return () => controller.abort();
-  }, [endpoint]);
+  }, [endpoint, reload]);
 
   const active = playing && minute < matchMinutes;
   useEffect(() => {
@@ -71,6 +75,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
         setMinute(matchMinutes);
         setPlaying(false);
         setMessage("A rodada já foi jogada em outra aba. O resultado foi atualizado.");
+        router.refresh();
         return;
       }
       if (!response.ok) throw new Error();
@@ -81,6 +86,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
       const replay = narrated && saved.matches.length > 0;
       setMinute(replay ? 0 : matchMinutes);
       setPlaying(replay);
+      router.refresh();
     } catch {
       setMessage("Não foi possível carregar o resultado. Tente novamente.");
     } finally {
@@ -91,6 +97,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
   return (
     <div className={styles.screen} aria-busy={busy}>
       {message && <p className={styles.status} role="status">{message}</p>}
+      {!round && message && <div><button className={shell.button} type="button" onClick={() => { setMessage(""); setReload((value) => value + 1); }}>Tentar novamente</button></div>}
       {!round && !message && <p role="status">Carregando rodada…</p>}
       {round && (
         <div className={styles.controls}>

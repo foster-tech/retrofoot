@@ -1,9 +1,18 @@
-.screen { display: grid; gap: 1rem; }
-.controls { display: flex; flex-wrap: wrap; gap: .6rem; }
-.controls select, .controls button, .tableWrap select { padding: .55rem; border: 1px solid var(--line); color: var(--foreground); background: var(--background); }
-.controls button { color: var(--background); background: var(--accent); font-weight: 700; cursor: pointer; }
+.screen { display: grid; gap: 1rem; min-width: 0; }
+.heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.screen h2 { font-size: 1.15rem; }
+.heading p { color: var(--accent); font: .85rem/1.45 var(--font-mono); }
+.controls { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem; border: 0; min-width: 0; }
+.controls label { display: grid; gap: .35rem; color: var(--muted); font-size: .84rem; min-width: 0; }
+.controls label:has(input[type='range']) { grid-template-columns: 1fr auto; flex: 1 1 9rem; }
+.controls input[type='range'] { grid-column: 1 / -1; height: 44px; width: 100%; accent-color: var(--accent); }
+.controls select, .tableWrap select { min-height: 44px; padding: .5rem; border: 1px solid var(--line); color: var(--foreground); background: var(--background); border-radius: 4px; max-width: 100%; }
 .tableWrap { overflow-x: auto; }
-.tableWrap table { width: 100%; border-collapse: collapse; font-size: .82rem; }
-.tableWrap th, .tableWrap td { padding: .55rem; border: 1px solid var(--line); text-align: left; white-space: nowrap; }
-.tableWrap th { color: var(--accent); font-family: var(--font-mono); }
+.tableWrap table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.tableWrap th, .tableWrap td { padding: .55rem; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.tableWrap thead th { color: var(--muted); font-family: var(--font-mono); font-size: .76rem; }
+.tableWrap tbody th { background: var(--surface); position: sticky; left: 0; z-index: 1; min-width: 110px; white-space: normal; }
+.tableWrap th strong, .tableWrap th small { display: block; }
+.tableWrap th small { color: var(--muted); font-weight: normal; margin-top: .2rem; }
+.tableWrap td[data-unavailable] { color: var(--warning); }
 .message { color: var(--accent); }

@@ -1,0 +1,67 @@
+"use client";
+
+import { useActionState, useId, useState } from "react";
+import { useFormStatus } from "react-dom";
+
+import shell from "@/features/careers/components/career-shell.module.css";
+import { managementMessages } from "@/features/management/presentation";
+
+import { negotiateTransfer } from "./actions";
+import styles from "./management.module.css";
+
+type PlayerOption = { id: string; name: string; club?: string; value: string; salary: string; reference: string };
+
+export function TransferForm({ gameId, clubId, year, kind, requestKey, players, partners = [] }: {
+  gameId: string; clubId: string; year: number; kind: "buy" | "sell"; requestKey: string;
+  players: PlayerOption[]; partners?: { id: string; name: string; currentDivision: string }[];
+}) {
+  const referenceId = useId();
+  const [result, action, pending] = useActionState(negotiateTransfer, "");
+  const [playerId, setPlayerId] = useState(players[0]?.id);
+  const [fee, setFee] = useState(players[0]?.value ?? "");
+  const [salary, setSalary] = useState(players[0]?.salary ?? "");
+  const [years, setYears] = useState("3");
+  const [partnerId, setPartnerId] = useState(partners[0]?.id);
+  const player = players.find(({ id }) => id === playerId);
+  const buy = kind === "buy";
+  if (!player) return null;
+
+  function changePlayer(id: string) {
+    const next = players.find((entry) => entry.id === id);
+    if (!next) return;
+    setPlayerId(id);
+    setFee(next.value);
+    setSalary(next.salary);
+  }
+
+  return (
+    <form action={action} className={styles.form} aria-busy={pending}>
+      <h3>{buy ? "Propor compra" : "Propor venda"}</h3>
+      <input name="gameId" type="hidden" value={gameId} />
+      <input name="clubId" type="hidden" value={clubId} />
+      <input name="year" type="hidden" value={year} />
+      <input name="intent" type="hidden" value={kind} />
+      <input name="requestKey" type="hidden" value={requestKey} />
+      <fieldset disabled={pending} className={styles.fields}>
+        <legend className={shell.statusText}>Dados da proposta</legend>
+        <label>Jogador<select name="playerId" value={playerId} onChange={(event) => changePlayer(event.target.value)}>
+          {players.map((option) => <option key={option.id} value={option.id}>{option.name}{option.club ? ` · ${option.club}` : ""}</option>)}
+        </select></label>
+        {!buy && <label>Clube comprador<select name="partnerId" value={partnerId} onChange={(event) => setPartnerId(event.target.value)}>
+          {partners.map((club) => <option key={club.id} value={club.id}>{club.name} · Série {club.currentDivision}</option>)}
+        </select></label>}
+        <p id={referenceId} className={styles.reference}>Valor de referência · {player.reference}</p>
+        <label>{buy ? "Oferta ao clube (R$)" : "Preço pedido (R$)"}<input name="fee" type="number" min="0" step="0.01" value={fee} onChange={(event) => setFee(event.target.value)} required aria-describedby={referenceId} /></label>
+        <label>Salário mensal (R$)<input name="salary" type="number" min="0.01" step="0.01" value={salary} onChange={(event) => setSalary(event.target.value)} required /></label>
+        <label>Temporadas de contrato<input name="years" type="number" min="1" max="5" value={years} onChange={(event) => setYears(event.target.value)} required /></label>
+        <button className={shell.button} type="submit">{pending ? "Enviando…" : buy ? "Enviar proposta de compra" : "Enviar proposta de venda"}</button>
+      </fieldset>
+      {result && <p className={shell.notice} role="alert">{managementMessages[result] ?? "Não foi possível enviar. Revise a proposta e tente novamente."}</p>}
+    </form>
+  );
+}
+
+export function ManagementSubmit({ children, disabled }: { children: string; disabled?: boolean }) {
+  const { pending } = useFormStatus();
+  return <button className={shell.button} disabled={pending || disabled} type="submit">{pending ? "Salvando…" : children}</button>;
+}

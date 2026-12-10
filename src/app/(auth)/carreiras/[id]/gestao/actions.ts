@@ -14,7 +14,7 @@ function cents(value: string) {
   return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
 }
 
-export async function manageClub(form: FormData) {
+async function applyManagement(form: FormData) {
   const user = await getCurrentUser();
   const field = (key: string) => String(form.get(key) ?? "");
   const id = field("gameId");
@@ -44,5 +44,18 @@ export async function manageClub(form: FormData) {
     if (!(error instanceof ManagementError)) throw error;
     result = error.code;
   }
+  return { id, tab, result };
+}
+
+export async function manageClub(form: FormData) {
+  const { id, tab, result } = await applyManagement(form);
   redirect(`/carreiras/${id}/gestao?aba=${tab}&resultado=${result}`);
+}
+
+export async function negotiateTransfer(_previous: string, form: FormData) {
+  const intent = form.get("intent");
+  if (intent !== "buy" && intent !== "sell") return "invalid";
+  const { id, tab, result } = await applyManagement(form);
+  if (result === "saved" || result === "declined") redirect(`/carreiras/${id}/gestao?aba=${tab}&resultado=${result}`);
+  return result;
 }

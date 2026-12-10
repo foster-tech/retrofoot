@@ -12,6 +12,7 @@ import {
 } from "../../src/features/careers/service";
 import { createDatabaseClient } from "../../src/infrastructure/database/client";
 import { playerValue } from "../../src/domain/management/rules";
+import { readCareerContext, readCareerDashboard } from "../../src/features/careers/dashboard";
 import { ManagementError } from "../../src/features/management/context";
 import { proposeTransfer, renewContract } from "../../src/features/management/market";
 
@@ -41,6 +42,12 @@ test("creates and advances an idempotent Free career", async () => {
   assert.doesNotThrow(() => JSON.stringify(listed));
   const clubId = first.managedClubId;
   assert.ok(clubId);
+  assert.equal(await readCareerContext(database, "other-user", first.id), null);
+  const initialContext = await readCareerContext(database, user.id, first.id);
+  assert.ok(initialContext);
+  const initialDashboard = await readCareerDashboard(database, initialContext);
+  assert.equal(initialDashboard?.next?.round, 1);
+  assert.equal(initialDashboard?.position, null);
   const rival = await database.player.findFirstOrThrow({ where: { gameId: first.id, clubId: { not: clubId }, position: "FORWARD" } });
   const buy = {
     requestKey: randomUUID(), kind: "buy" as const, playerId: rival.id, feeCents: playerValue(rival.overall), salaryCents: rival.salaryCents, years: 2,
@@ -90,6 +97,13 @@ test("creates and advances an idempotent Free career", async () => {
   const account = await database.gameClub.findUniqueOrThrow({ where: { id: clubId } });
   const balance = await database.clubLedger.aggregate({ where: { gameId: first.id, clubId }, _sum: { amountCents: true } });
   assert.equal(balance._sum.amountCents, account.budgetCents);
+  const currentContext = await readCareerContext(database, user.id, first.id);
+  assert.ok(currentContext);
+  const dashboard = await readCareerDashboard(database, currentContext);
+  assert.equal(dashboard?.next?.round, 2);
+  assert.equal(dashboard?.position?.played, 1);
+  assert.equal(dashboard?.balance, account.budgetCents);
+  assert.ok(dashboard?.news.some(({ category }) => category === "Resultado"));
   assert.equal((await database.player.findUniqueOrThrow({ where: { id: unavailable.id } })).status, "AVAILABLE");
   assert.deepEqual((await getLatestRound(database, user.id, first.id)).matches, advance.matches);
   await assert.rejects(

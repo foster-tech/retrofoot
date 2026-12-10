@@ -98,10 +98,8 @@ export function CareerManager() {
             <span>
               {career.club?.name ?? "Sem clube"} · {career.club?.currentDivision ?? "-"} · {career.season?.year ?? "-"}/rodada {career.season?.currentRound ?? 0}
             </span>
+            <Link href={`/carreiras/${career.id}`}>Abrir carreira</Link>
             <Link href={`/carreiras/${career.id}/partidas`}>Jogar rodada</Link>
-            <Link href={`/carreiras/${career.id}/competicoes`}>Competições</Link>
-            <Link href={`/carreiras/${career.id}/gestao`}>Gestão do clube</Link>
-            <Link href={`/carreiras/${career.id}/elenco`}>Gerir elenco e tática</Link>
           </li>
         ))}
       </ul>
