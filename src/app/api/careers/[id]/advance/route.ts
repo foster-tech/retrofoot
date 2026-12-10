@@ -3,7 +3,10 @@ import { advanceCareerRound, CareerRuleError } from "@/features/careers/service"
 import { advanceCareerSchema } from "@/features/careers/validation";
 import { getDatabaseClient } from "@/infrastructure/database/client";
 
-export async function POST(request: Request, context: RouteContext<"/api/careers/[id]/advance">) {
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
   const userId = await authenticatedUserId(request.headers);
   if (!userId) return Response.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const parsed = advanceCareerSchema.safeParse(await request.json());
