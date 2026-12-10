@@ -1,0 +1,16 @@
+.screen, .match { display: grid; gap: 1rem; }
+.match h2 { font-family: var(--font-mono); font-size: 1.1rem; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.controls button, .field select { padding: .55rem .7rem; border: 1px solid var(--line); }
+.controls button { color: var(--foreground); background: var(--background); cursor: pointer; }
+.screen > .controls button:first-child { background: var(--accent); color: var(--background); font-weight: 700; }
+.controls button:disabled { opacity: .6; cursor: wait; }
+.field { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
+.field select { max-width: 100%; color: var(--foreground); background: var(--background); }
+.scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .75rem; padding: 1rem; text-align: center; background: var(--background); border: 1px solid var(--line); }
+.scoreboard strong { color: var(--accent); font: bold clamp(1.4rem, 5vw, 2.25rem) var(--font-mono); white-space: nowrap; }
+.scoreboard span { overflow-wrap: anywhere; }
+.clock { color: var(--accent); font-family: var(--font-mono); }
+.events { display: grid; list-style: none; }
+.events li { display: grid; grid-template-columns: 2.25rem 1fr; gap: .65rem; padding: .55rem 0; border-top: 1px solid var(--line); }
+.events small, .status { color: var(--muted); }

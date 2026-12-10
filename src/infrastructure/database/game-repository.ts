@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 
 type GameDatabase = Pick<PrismaClient, "game">;
 
@@ -20,4 +20,11 @@ export function findGameForUser(
       userId,
     },
   });
+}
+
+export async function lockCareer(transaction: Prisma.TransactionClient, userId: string, gameId: string) {
+  const [locked] = await transaction.$queryRaw<{ id: string }[]>`
+    SELECT id FROM games WHERE id = ${gameId} AND user_id = ${userId} FOR UPDATE
+  `;
+  return locked ? transaction.game.findUnique({ where: { id: gameId } }) : null;
 }

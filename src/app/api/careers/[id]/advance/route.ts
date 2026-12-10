@@ -1,15 +1,29 @@
 import { authenticatedUserId } from "@/features/auth/session";
-import { advanceCareerRound, CareerRuleError } from "@/features/careers/service";
+import { advanceCareerRound, CareerRuleError, getLatestRound } from "@/features/careers/service";
 import { advanceCareerSchema } from "@/features/careers/validation";
 import { getDatabaseClient } from "@/infrastructure/database/client";
 
+type RouteContext = { params: Promise<{ id: string }> };
+
+export async function GET(request: Request, context: RouteContext) {
+  const userId = await authenticatedUserId(request.headers);
+  if (!userId) return Response.json({ error: "UNAUTHORIZED" }, { status: 401 });
+  const { id } = await context.params;
+  try {
+    return Response.json(await getLatestRound(getDatabaseClient(), userId, id));
+  } catch (error) {
+    if (error instanceof CareerRuleError) return Response.json({ error: error.code }, { status: 404 });
+    throw error;
+  }
+}
+
 export async function POST(
   request: Request,
-  context: { params: Promise<{ id: string }> },
+  context: RouteContext,
 ) {
   const userId = await authenticatedUserId(request.headers);
   if (!userId) return Response.json({ error: "UNAUTHORIZED" }, { status: 401 });
-  const parsed = advanceCareerSchema.safeParse(await request.json());
+  const parsed = advanceCareerSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "INVALID_INPUT" }, { status: 400 });
 
   try {
@@ -19,11 +33,12 @@ export async function POST(
       userId,
       id,
       parsed.data.idempotencyKey,
+      parsed.data.expectedRound,
     );
     return Response.json(result);
   } catch (error) {
     if (error instanceof CareerRuleError) {
-      return Response.json({ error: error.code }, { status: 404 });
+      return Response.json({ error: error.code }, { status: error.code === "ROUND_CHANGED" ? 409 : 404 });
     }
     throw error;
   }

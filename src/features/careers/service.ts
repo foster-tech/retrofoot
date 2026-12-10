@@ -7,6 +7,10 @@ import {
   type PrismaClient,
 } from "@/generated/prisma/client";
 import { buildInitialSquad } from "@/features/squad/initial-squad";
+import { lockCareer } from "@/infrastructure/database/game-repository";
+
+import { readPlayedMatches, simulateRoundMatches } from "./round-matches";
+import type { RoundView } from "./round-types";
 
 type CreateCareerInput =
   | { idempotencyKey: string; name: string; tier: "FREE" }
@@ -15,7 +19,7 @@ type CreateCareerInput =
 export class CareerRuleError extends Error {
   constructor(
     message: string,
-    readonly code: "CLUB_NOT_ELIGIBLE" | "FORBIDDEN" | "LIMIT_REACHED" | "NOT_FOUND",
+    readonly code: "CLUB_NOT_ELIGIBLE" | "FORBIDDEN" | "LIMIT_REACHED" | "NOT_FOUND" | "ROUND_CHANGED",
   ) {
     super(message);
   }
@@ -129,50 +133,51 @@ export async function advanceCareerRound(
   userId: string,
   gameId: string,
   idempotencyKey: string,
+  expectedRound?: number,
 ) {
   return database.$transaction(async (transaction) => {
-    const game = await transaction.game.findFirst({
-      where: { id: gameId, userId },
-      include: { seasons: { where: { status: SeasonStatus.ACTIVE }, take: 1 } },
-    });
-    if (!game || !game.seasons[0]) {
-      throw new CareerRuleError("Carreira não encontrada.", "NOT_FOUND");
-    }
-
+    const game = await lockCareer(transaction, userId, gameId);
+    if (!game) throw new CareerRuleError("Carreira não encontrada.", "NOT_FOUND");
     const previous = await transaction.gameCommand.findUnique({
       where: { gameId_idempotencyKey: { gameId, idempotencyKey } },
     });
-    if (previous) return previous;
-
-    const season = await transaction.season.update({
-      where: { id: game.seasons[0].id },
-      data: { currentRound: { increment: 1 } },
-    });
-    const players = await transaction.player.findMany({ where: { gameId } });
-    for (const player of players) {
-      const injuryRounds = Math.max(0, player.injuryRounds - 1);
-      const suspensionRounds = Math.max(0, player.suspensionRounds - 1);
-      await transaction.player.update({
-        where: { id: player.id },
-        data: {
-          fitness: Math.min(100, player.fitness + 2),
-          injuryRounds,
-          suspensionRounds,
-          status:
-            injuryRounds > 0
-              ? "INJURED"
-              : suspensionRounds > 0
-                ? "SUSPENDED"
-                : "AVAILABLE",
-        },
-      });
+    if (previous) {
+      const matches = await readPlayedMatches(transaction, { gameId, id: { in: previous.fixtureIds } });
+      return { ...previous, managedClubId: game.managedClubId, matches };
     }
+
+    const season = await transaction.season.findFirst({
+      where: { gameId, status: SeasonStatus.ACTIVE }, orderBy: { sequence: "desc" },
+    });
+    if (!season) throw new CareerRuleError("Carreira não encontrada.", "NOT_FOUND");
+    if (expectedRound !== undefined && season.currentRound !== expectedRound) {
+      throw new CareerRuleError("A rodada já foi atualizada.", "ROUND_CHANGED");
+    }
+    const tactic = await transaction.tactic.findUnique({ where: { gameId } });
+    const fixtureIds = await simulateRoundMatches(transaction, game, season, tactic);
+    const resultingRound = season.currentRound + 1;
+    await transaction.season.update({ where: { id: season.id }, data: { currentRound: resultingRound } });
     await transaction.game.update({
       where: { id: gameId },
       data: { version: { increment: 1 } },
     });
-    return transaction.gameCommand.create({
-      data: { gameId, idempotencyKey, resultingRound: season.currentRound },
+    const command = await transaction.gameCommand.create({
+      data: { gameId, idempotencyKey, resultingRound, fixtureIds },
     });
+    const matches = await readPlayedMatches(transaction, { gameId, id: { in: fixtureIds } });
+    return { ...command, managedClubId: game.managedClubId, matches };
+  }, { timeout: 15_000 });
+}
+
+export async function getLatestRound(database: PrismaClient, userId: string, gameId: string): Promise<RoundView> {
+  const game = await database.game.findFirst({
+    where: { id: gameId, userId },
+    include: { seasons: { where: { status: SeasonStatus.ACTIVE }, orderBy: { sequence: "desc" }, take: 1 } },
   });
+  const season = game?.seasons[0];
+  if (!game || !season) throw new CareerRuleError("Carreira não encontrada.", "NOT_FOUND");
+  const matches = await readPlayedMatches(database, {
+    gameId, round: season.currentRound, competition: { seasonId: season.id },
+  });
+  return { managedClubId: game.managedClubId, resultingRound: season.currentRound, matches };
 }
