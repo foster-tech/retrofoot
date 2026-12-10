@@ -127,3 +127,9 @@ documentados em [docs/squad-and-tactics.md](docs/squad-and-tactics.md).
 Em **Carreiras → Jogar rodada**, escolha narração ou simulação rápida. O placar e
 os eventos são salvos e podem ser vistos ao reabrir a tela. Confira as regras em
 [docs/matches.md](docs/matches.md).
+
+## Competições
+
+Em **Carreiras → Competições**, consulte o calendário, a classificação das Séries
+A–D, as chaves da Copa e o histórico por temporada. Veja os formatos e critérios
+de acesso e rebaixamento em [docs/competitions.md](docs/competitions.md).

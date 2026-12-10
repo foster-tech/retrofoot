@@ -18,9 +18,9 @@ O seed contém somente nomes e dados fictícios para desenvolvimento e testes; n
 - `GameClub`: estado mutável do clube dentro de uma carreira;
 - `Player`: atleta pertencente a um único clube e carreira;
 - `Season`: temporada numerada e única por carreira;
-- `Competition`: competição versionada dentro de uma temporada;
+- `Competition`: competição versionada com divisão e desfecho registrados na temporada;
 - `CompetitionClub`: participantes de uma competição;
-- `Fixture`: partida da carreira com placar, seed, versão do motor, eventos e estatísticas;
+- `Fixture`: partida com fase, grupo ou chave, placar, seed, versão do motor, eventos, estatísticas e desempate;
 - `Tactic`: formação, titulares, reservas e instruções persistidas por carreira.
 
 ## Integridade

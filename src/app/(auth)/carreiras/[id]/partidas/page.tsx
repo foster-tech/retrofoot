@@ -16,6 +16,8 @@ export default async function RoundPage({ params }: { params: Promise<{ id: stri
         </header>
         <div className={styles.content}>
           <RoundScreen gameId={id} />
+          <Link className={styles.home} href={`/carreiras/${id}/competicoes`}>Competições</Link>
+          {" · "}
           <Link className={styles.home} href={`/carreiras/${id}/elenco`}>Gerir elenco e tática</Link>
           {" · "}
           <Link className={styles.home} href="/conta">Voltar às carreiras</Link>
