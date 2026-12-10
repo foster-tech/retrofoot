@@ -44,7 +44,7 @@ export async function renewSeasonSquads(database: Prisma.TransactionClient, game
   if (changes.length) {
     await database.$executeRaw`
       UPDATE players AS p SET overall = d.overall, contract_ends_year = d.contract,
-        departure_year = CASE WHEN d.reason IS NOT NULL THEN ${next.year} ELSE NULL END,
+        departure_year = CASE WHEN d.reason IS NOT NULL THEN ${next.year}::integer ELSE NULL END,
         departure_reason = d.reason::"DepartureReason", updated_at = CURRENT_TIMESTAMP
       FROM jsonb_to_recordset(${JSON.stringify(changes)}::jsonb) AS d(id text, reason text, overall int, contract int)
       WHERE p.game_id = ${game.id} AND p.id = d.id
