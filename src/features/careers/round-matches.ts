@@ -78,18 +78,22 @@ async function scheduleFriendly(database: Prisma.TransactionClient, game: Game, 
 }
 
 type PlayerEffect = { fitnessSpent: number; injuryRounds: number; suspensionRounds: number };
+const roundPlayerFields = {
+  id: true, clubId: true, firstName: true, lastName: true, position: true, fitness: true, morale: true,
+  overall: true, status: true, injuryRounds: true, suspensionRounds: true,
+} satisfies Prisma.PlayerSelect;
 
 export async function simulateRoundMatches(database: Prisma.TransactionClient, game: Game, season: Season, tactic: Tactic | null) {
   const round = season.currentRound + 1;
   const where = { gameId: game.id, round, status: "SCHEDULED", competition: { seasonId: season.id } } as const;
-  const query = { where, include: { competition: { select: { rules: true } } }, orderBy: { id: "asc" } } as const;
+  const query = { where, select: { id: true, homeClubId: true, awayClubId: true, simulationSeed: true, competition: { select: { rules: true } } }, orderBy: { id: "asc" } } as const;
   let fixtures = await database.fixture.findMany(query);
   if (!fixtures.length && season.calendarStartRound === null) {
     await scheduleFriendly(database, game, season, round);
     fixtures = await database.fixture.findMany(query);
   }
 
-  const players = await database.player.findMany({ where: { gameId: game.id, departureYear: null } });
+  const players = await database.player.findMany({ where: { gameId: game.id, departureYear: null }, select: roundPlayerFields });
   const clubsWithPlayers = new Set(players.map((player) => player.clubId));
   const playingClubs = new Set(fixtures.flatMap((fixture) => [fixture.homeClubId, fixture.awayClubId]));
   const missingClubs = [...playingClubs].filter((clubId) => !clubsWithPlayers.has(clubId));
@@ -97,7 +101,7 @@ export async function simulateRoundMatches(database: Prisma.TransactionClient, g
     .map((player) => ({ ...player, shirtNumber: null })));
   const squadBatchSize = 1_000;
   for (let offset = 0; offset < squads.length; offset += squadBatchSize) {
-    players.push(...await database.player.createManyAndReturn({ data: squads.slice(offset, offset + squadBatchSize) }));
+    players.push(...await database.player.createManyAndReturn({ data: squads.slice(offset, offset + squadBatchSize), select: roundPlayerFields }));
   }
 
   const rosters = new Map<string, MatchPlayer[]>();

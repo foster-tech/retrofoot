@@ -112,6 +112,7 @@ export async function simulateMarket(database: Prisma.TransactionClient, game: G
   const requestKey = `ai:${season.sequence}:${round}`;
   if (await database.transferDeal.findUnique({ where: { gameId_requestKey: { gameId: game.id, requestKey } } })) return;
   await prepareWorldSquads(database, season);
+  await openClubAccounts(database, season);
   const ids = (await participatingClubIds(database, game.id, season.id)).filter((id) => id !== game.managedClubId);
   const clubs = await database.gameClub.findMany({
     where: { gameId: game.id, id: { in: ids }, budgetCents: { gt: 0n } }, orderBy: [{ budgetCents: "desc" }, { id: "asc" }], take: 5,

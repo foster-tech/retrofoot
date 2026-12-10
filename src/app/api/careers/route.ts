@@ -1,6 +1,7 @@
 import { authenticatedUserId } from "@/features/auth/session";
 import { createCareer, CareerRuleError, listCareers } from "@/features/careers/service";
 import { createCareerSchema } from "@/features/careers/validation";
+import { authorizeGameWrite, readGameJson } from "@/features/careers/write-request";
 import { getDatabaseClient } from "@/infrastructure/database/client";
 
 export async function GET(request: Request) {
@@ -15,9 +16,11 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const userId = await authenticatedUserId(request.headers);
-  if (!userId) return Response.json({ error: "UNAUTHORIZED" }, { status: 401 });
-  const parsed = createCareerSchema.safeParse(await request.json());
+  const userId = await authorizeGameWrite(request);
+  if (userId instanceof Response) return userId;
+  const input = await readGameJson(request);
+  if (input instanceof Response) return input;
+  const parsed = createCareerSchema.safeParse(input.value);
   if (!parsed.success) return Response.json({ error: "INVALID_INPUT" }, { status: 400 });
 
   try {

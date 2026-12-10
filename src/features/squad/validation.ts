@@ -9,6 +9,6 @@ export const tacticSchema = z.object({
   starters: z.array(z.string()).length(11),
   style: z.enum(TacticalStyle),
   tempo: z.number().int().min(0).max(100),
-});
+}).strict();
 
-export const trainingSchema = z.object({ focus: z.enum(TrainingFocus) });
+export const trainingSchema = z.object({ focus: z.enum(TrainingFocus) }).strict();

@@ -10,6 +10,7 @@ import {
   getLatestRound,
   listCareers,
 } from "../../src/features/careers/service";
+import { consumeGameWrite, maximumGameWrites, mutationWindowSeconds } from "../../src/features/careers/write-quota";
 import { createDatabaseClient } from "../../src/infrastructure/database/client";
 import { playerValue } from "../../src/domain/management/rules";
 import { readCareerContext, readCareerDashboard } from "../../src/features/careers/dashboard";
@@ -33,9 +34,12 @@ test("creates and advances an idempotent Free career", async () => {
     create: { email, name: "Career Test" },
   });
   const input = { idempotencyKey: "career-create-1", name: "Free Test", tier: "FREE" as const };
-  const first = await createCareer(database, user.id, input, () => 0);
-  const retry = await createCareer(database, user.id, input, () => 0.9);
+  const [first, retry] = await Promise.all([
+    createCareer(database, user.id, input, () => 0),
+    createCareer(database, user.id, input, () => 0.9),
+  ]);
   assert.equal(retry.id, first.id);
+  assert.equal(await database.game.count({ where: { userId: user.id } }), 1);
 
   const listed = await listCareers(database, user.id);
   assert.equal(listed[0]?.club?.currentDivision, "D");
@@ -124,4 +128,17 @@ test("creates and advances an idempotent Free career", async () => {
     }),
     (error: unknown) => error instanceof CareerRuleError && error.code === "FORBIDDEN",
   );
+});
+
+test("contabiliza o limite de escrita por conta em paralelo e abre uma nova janela", async () => {
+  const user = await database.user.create({ data: { email: `quota-${randomUUID()}@retrofoot.test`, name: "Quota Test" } });
+  try {
+    const now = new Date("2027-01-01T12:00:00.000Z");
+    const attempts = await Promise.all(Array.from({ length: maximumGameWrites + 1 }, () => consumeGameWrite(database, user.id, now)));
+    assert.equal(attempts.filter(Boolean).length, maximumGameWrites);
+    const nextWindow = new Date(now.getTime() + mutationWindowSeconds * 1_000);
+    assert.equal(await consumeGameWrite(database, user.id, nextWindow), true);
+  } finally {
+    await database.user.delete({ where: { id: user.id } });
+  }
 });

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { getCurrentUser } from "@/features/auth/current-user";
+import { consumeGameWrite } from "@/features/careers/write-quota";
 import { acceptCoachOffer } from "@/features/management/coach";
 import { ManagementError } from "@/features/management/context";
 import { proposeTransfer, renewContract } from "@/features/management/market";
@@ -22,6 +23,7 @@ async function applyManagement(form: FormData) {
   const intent = field("intent");
   const tab = intent === "offer" ? "treinador" : intent === "renew" ? "contratos" : "mercado";
   const database = getDatabaseClient();
+  if (!await consumeGameWrite(database, user.id)) return { id, tab, result: "limit" };
   let result = "saved";
   try {
     if (intent === "offer") await acceptCoachOffer(database, user.id, id, field("offerId"));

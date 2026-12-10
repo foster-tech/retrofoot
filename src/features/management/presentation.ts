@@ -7,6 +7,7 @@ export const managementMessages: Record<string, string> = {
   squad: "A negociação deixaria um elenco fora dos limites de inscrição.",
   invalid: "Confira valor, salário e prazo. Uma renovação deve estender o contrato.",
   stale: "A carreira avançou ou a proposta expirou. Confira a tela atualizada.",
+  limit: "O limite de alterações por minuto foi atingido. Aguarde um minuto e tente novamente.",
 };
 
 export function formatGameMoney(cents: bigint) {
