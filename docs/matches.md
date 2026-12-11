@@ -5,9 +5,18 @@ eventos conforme o relógio avança, com pausa e velocidade ajustável. O modo r
 mostra imediatamente o mesmo resultado. É possível rever a narração depois de
 recarregar a página.
 
+Durante a narração, a tela acompanha simultaneamente os jogos da competição do
+clube comandado. O jogo do treinador fica destacado e qualquer placar abre os
+detalhes da partida. Os eventos aparecem do mais recente para o mais antigo, com
+identificação visual para gols, cartões e lesões.
+
+A reprodução pausa e abre automaticamente o jogo do treinador no intervalo, em
+pênaltis, expulsões e lesões do próprio time. No intervalo, o atalho de escalação
+abre em uma nova aba para preservar a rodada pausada.
+
 O motor simula 90 minutos. Atributos, condição física, moral, tática, mando de
 campo e seed governam as oportunidades e os gols. A sequência registra cartões,
-lesões e substituições. A competição pode informar `maxSubstitutions` nas regras,
+lesões, pênaltis e substituições. A competição pode informar `maxSubstitutions` nas regras,
 com cinco substituições por time como padrão. Uma expulsão suspende o atleta por
 uma rodada. Lesões duram uma ou duas rodadas.
 

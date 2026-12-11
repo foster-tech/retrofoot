@@ -52,7 +52,7 @@ test("uses the same seed and records chronological events with a configurable su
       assert.ok(stats.substitutions <= 1);
     }
   }
-  assert.ok(incidents.has("INJURY") && incidents.has("RED_CARD"));
+  assert.ok(incidents.has("INJURY") && incidents.has("RED_CARD") && incidents.has("PENALTY"));
 });
 
 test("calibrates scoring and gives strength and attacking instructions measurable effects", () => {
