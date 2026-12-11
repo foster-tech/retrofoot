@@ -72,10 +72,11 @@ test("cria carreiras Free e Premium, isola contas e preserva a rodada e o histó
     await page.reload();
     const result = page.getByRole("region", { name: /2027 · Rodada 1/ });
     await expect(result).toBeVisible();
-    const score = await result.locator("strong").textContent();
+    const selectedScore = result.locator("article strong");
+    const score = await selectedScore.textContent();
     await result.getByRole("button", { name: "Rever narração" }).click();
     await result.getByRole("button", { name: "Ver placar final" }).click();
-    await expect(result.locator("strong")).toHaveText(score ?? "");
+    await expect(selectedScore).toHaveText(score ?? "");
     expect((await readCareer(page, free.id)).season.currentRound).toBe(1);
   });
 
