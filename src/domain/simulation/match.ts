@@ -10,6 +10,7 @@ type Side = "home" | "away";
 type EventDetails = { minute: number; side: Side; playerId: string; playerName: string };
 export type MatchEvent = EventDetails & (
   | { type: "GOAL" | "YELLOW_CARD" | "RED_CARD" }
+  | { type: "PENALTY"; scored: boolean }
   | { type: "INJURY"; injuryRounds: number }
   | { type: "SUBSTITUTION"; replacedPlayerId: string; replacedPlayerName: string }
 );
@@ -131,9 +132,28 @@ export function simulateMatch(input: { seed: string; home: Lineup; away: Lineup;
     events.push({ ...logEvent(team, minute, scorer), type: "GOAL" });
   }
 
+  function attemptPenalty(team: TeamState, minute: number) {
+    if (!team.active.size || random() >= 0.0013) return;
+    const active = [...team.active.values()].map(({ player }) => player);
+    const forwards = active.filter((player) => positionGroup[player.position] === "ATT");
+    const candidates = forwards.length ? forwards : active;
+    const taker = candidates[Math.floor(random() * candidates.length)];
+    const scored = random() < 0.76;
+    const detail = logEvent(team, minute, taker);
+    team.stats.shots += 1;
+    if (scored) {
+      team.stats.onTarget += 1;
+      team.stats.goals += 1;
+    }
+    events.push({ ...detail, type: "PENALTY", scored });
+    if (scored) events.push({ ...detail, type: "GOAL" });
+  }
+
   for (let minute = 1; minute <= matchMinutes; minute += 1) {
     handleIncidents(home, minute);
     handleIncidents(away, minute);
+    attemptPenalty(home, minute);
+    attemptPenalty(away, minute);
     const homeRatings = ratings(home, minute);
     const awayRatings = ratings(away, minute);
     attempt(home, minute, homeRatings.attack - awayRatings.defense);
