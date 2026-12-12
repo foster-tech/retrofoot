@@ -9,7 +9,10 @@ import { managementMessages } from "@/features/management/presentation";
 import { negotiateTransfer } from "./actions";
 import styles from "./management.module.css";
 
-type PlayerOption = { id: string; name: string; club?: string; value: string; salary: string; reference: string };
+type PlayerOption = {
+  id: string; name: string; club?: string; value: string; salary: string; reference: string;
+  age: number; overall: number; position: string; potential: number;
+};
 
 export function TransferForm({ gameId, clubId, year, kind, requestKey, players, partners = [] }: {
   gameId: string; clubId: string; year: number; kind: "buy" | "sell"; requestKey: string;
@@ -50,6 +53,12 @@ export function TransferForm({ gameId, clubId, year, kind, requestKey, players, 
         {!buy && <label>Clube comprador<select name="partnerId" value={partnerId} onChange={(event) => setPartnerId(event.target.value)}>
           {partners.map((club) => <option key={club.id} value={club.id}>{club.name} · Série {club.currentDivision}</option>)}
         </select></label>}
+        <dl className={styles.playerFacts} aria-label={`Informações de ${player.name}`}>
+          <div><dt>Posição</dt><dd>{player.position}</dd></div>
+          <div><dt>Força</dt><dd>{player.overall}</dd></div>
+          <div><dt>Potencial</dt><dd>{player.potential}</dd></div>
+          <div><dt>Idade</dt><dd>{player.age} anos</dd></div>
+        </dl>
         <p id={referenceId} className={styles.reference}>Valor de referência · {player.reference}</p>
         <label>{buy ? "Oferta ao clube (R$)" : "Preço pedido (R$)"}<input name="fee" type="number" min="0" step="0.01" value={fee} onChange={(event) => setFee(event.target.value)} required aria-describedby={referenceId} /></label>
         <label>Salário mensal (R$)<input name="salary" type="number" min="0.01" step="0.01" value={salary} onChange={(event) => setSalary(event.target.value)} required /></label>

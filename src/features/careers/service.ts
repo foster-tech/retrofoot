@@ -7,6 +7,7 @@ import {
   type PrismaClient,
 } from "@/generated/prisma/client";
 import { CATALOG_YEAR, newCareerCatalogVersion } from "@/domain/catalog";
+import { initialStadiumCapacity } from "@/domain/management/rules";
 import { ensureSeasonCalendar } from "@/features/competitions/calendar-store";
 import { completeSeasonRound } from "@/features/competitions/progress";
 import { recordFirstClub } from "@/features/management/coach";
@@ -103,6 +104,7 @@ export async function createCareer(
         gameId: game.id,
         name: selected.club.name,
         shortName: selected.club.shortName,
+        stadiumCapacity: initialStadiumCapacity[selected.division],
       },
     });
     const season = await transaction.season.create({

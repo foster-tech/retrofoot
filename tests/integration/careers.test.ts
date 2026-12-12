@@ -12,10 +12,11 @@ import {
 } from "../../src/features/careers/service";
 import { consumeGameWrite, maximumGameWrites, mutationWindowSeconds } from "../../src/features/careers/write-quota";
 import { createDatabaseClient } from "../../src/infrastructure/database/client";
-import { playerValue } from "../../src/domain/management/rules";
+import { nextStadiumExpansion, playerValue } from "../../src/domain/management/rules";
 import { readCareerContext, readCareerDashboard } from "../../src/features/careers/dashboard";
 import { ManagementError } from "../../src/features/management/context";
 import { proposeTransfer, renewContract } from "../../src/features/management/market";
+import { expandStadium } from "../../src/features/management/stadium";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error("DATABASE_URL must point to the disposable integration database.");
@@ -52,6 +53,14 @@ test("creates and advances an idempotent Free career", async () => {
   const initialDashboard = await readCareerDashboard(database, initialContext);
   assert.equal(initialDashboard?.next?.round, 1);
   assert.equal(initialDashboard?.position, null);
+  const initialClub = await database.gameClub.findUniqueOrThrow({ where: { id: clubId } });
+  const expansion = nextStadiumExpansion(initialClub.stadiumCapacity);
+  assert.ok(expansion);
+  const expanded = await expandStadium(database, user.id, first.id, {
+    expectedCapacity: initialClub.stadiumCapacity, expectedClubId: clubId, expectedYear: 2027,
+  });
+  assert.equal(expanded.stadiumCapacity, expansion.nextCapacity);
+  assert.equal((await database.clubLedger.findFirstOrThrow({ where: { gameId: first.id, clubId, kind: "STADIUM" } })).amountCents, -expansion.costCents);
   const rival = await database.player.findFirstOrThrow({ where: { gameId: first.id, clubId: { not: clubId }, position: "FORWARD" } });
   const buy = {
     requestKey: randomUUID(), kind: "buy" as const, playerId: rival.id, feeCents: playerValue(rival.overall), salaryCents: rival.salaryCents, years: 2,
@@ -90,11 +99,16 @@ test("creates and advances an idempotent Free career", async () => {
   assert.ok(match);
   assert.equal(match.competition, "Série D");
   assert.ok(match.events.every((event) => event.playerId !== unavailable.id));
+  assert.ok(match.attendance !== null && match.attendance > 0);
+  assert.ok(match.gateRevenueCents !== null && BigInt(match.gateRevenueCents) > 0n);
   const persisted = await database.fixture.findUniqueOrThrow({ where: { id: match.id } });
   assert.equal(persisted.status, "PLAYED");
   assert.equal(persisted.simulationVersion, 1);
   assert.equal(persisted.homeScore, match.statistics.home.goals);
   assert.equal(persisted.awayScore, match.statistics.away.goals);
+  assert.equal(persisted.attendance, match.attendance);
+  assert.equal(persisted.gateRevenueCents?.toString(), match.gateRevenueCents);
+  assert.equal((await database.clubLedger.findFirstOrThrow({ where: { gameId: first.id, sourceKey: `gate:${match.id}` } })).amountCents, persisted.gateRevenueCents);
   assert.equal(await database.fixture.count({ where: { gameId: first.id, status: "PLAYED" } }), 40);
   assert.equal(await database.transferDeal.count({ where: { gameId: first.id, requestKey: "ai:1:1", accepted: true } }), 1);
   assert.equal(await database.clubLedger.count({ where: { gameId: first.id, clubId, sourceKey: "wages:1:1" } }), 1);

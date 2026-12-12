@@ -15,12 +15,12 @@ O seed contém somente nomes e dados fictícios para desenvolvimento e testes; n
 - `BillingEvent`: idempotência dos webhooks de cobrança;
 - `Club`: identidade do catálogo importado;
 - `ClubSeason`: divisão, ranking e versão do catálogo por ano-base;
-- `GameClub`: estado mutável do clube dentro de uma carreira;
+- `GameClub`: estado mutável do clube dentro de uma carreira, incluindo saldo e capacidade do estádio;
 - `Player`: atleta pertencente a um único clube e carreira;
 - `Season`: temporada numerada e única por carreira;
 - `Competition`: competição versionada com divisão e desfecho registrados na temporada;
 - `CompetitionClub`: participantes de uma competição;
-- `Fixture`: partida com fase, grupo ou chave, placar, seed, versão do motor, eventos, estatísticas e desempate;
+- `Fixture`: partida com fase, grupo ou chave, placar, seed, versão do motor, eventos, estatísticas, público, receita de bilheteria e desempate;
 - `Tactic`: formação, titulares, reservas e instruções persistidas por carreira.
 
 ## Integridade

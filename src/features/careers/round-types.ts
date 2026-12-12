@@ -8,6 +8,8 @@ export type PlayedMatch = {
   competition: string;
   homeClub: Club;
   awayClub: Club;
+  attendance: number | null;
+  gateRevenueCents: string | null;
   events: MatchEvent[];
   statistics: MatchStatistics;
   decider: KnockoutDecision | null;

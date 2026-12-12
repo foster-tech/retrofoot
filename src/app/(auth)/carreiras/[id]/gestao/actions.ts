@@ -7,6 +7,7 @@ import { consumeGameWrite } from "@/features/careers/write-quota";
 import { acceptCoachOffer } from "@/features/management/coach";
 import { ManagementError } from "@/features/management/context";
 import { proposeTransfer, renewContract } from "@/features/management/market";
+import { expandStadium } from "@/features/management/stadium";
 import { getDatabaseClient } from "@/infrastructure/database/client";
 
 function cents(value: string) {
@@ -21,12 +22,20 @@ async function applyManagement(form: FormData) {
   const id = field("gameId");
   if (!/^[a-z0-9-]{1,120}$/i.test(id)) redirect("/conta");
   const intent = field("intent");
-  const tab = intent === "offer" ? "treinador" : intent === "renew" ? "contratos" : "mercado";
+  const tab = intent === "offer" ? "treinador" : intent === "renew" ? "contratos" : intent === "stadium" ? "estadio" : "mercado";
   const database = getDatabaseClient();
   if (!await consumeGameWrite(database, user.id)) return { id, tab, result: "limit" };
   let result = "saved";
   try {
     if (intent === "offer") await acceptCoachOffer(database, user.id, id, field("offerId"));
+    else if (intent === "stadium") {
+      const expectedCapacity = Number(field("expectedCapacity"));
+      const expectedYear = Number(field("year"));
+      if (!Number.isSafeInteger(expectedCapacity) || expectedCapacity < 1_000 || !Number.isSafeInteger(expectedYear)) throw new ManagementError("invalid");
+      await expandStadium(database, user.id, id, {
+        expectedCapacity, expectedClubId: field("clubId"), expectedYear,
+      });
+    }
     else {
       const terms = {
         salaryCents: cents(field("salary")), years: Number(field("years")),

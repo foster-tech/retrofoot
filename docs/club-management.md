@@ -1,6 +1,6 @@
 # Gestão do clube
 
-O painel da carreira reúne Mercado, Contratos, Finanças e Treinador. Os valores
+O painel da carreira reúne Mercado, Contratos, Finanças, Estádio e Treinador. Os valores
 em reais fazem parte da economia do jogo e são armazenados em centavos inteiros.
 
 ## Mercado e contratos
@@ -11,6 +11,9 @@ do calendário competitivo. A IA negocia entre seus clubes no início de cada
 janela. O preço de referência vem da força do atleta. Clubes vendedores pedem
 pelo menos esse valor e clubes compradores aceitam até esse limite. O atleta
 exige pelo menos 80% do salário atual.
+
+Ao selecionar um atleta no mercado, a proposta mostra posição, idade, força,
+potencial, salário e valor de referência antes da negociação.
 
 O comprador precisa cobrir a taxa, eventuais atrasos e a próxima parcela da
 folha. A negociação mantém os limites de elenco e um mínimo por posição no
@@ -26,8 +29,8 @@ Jogadores liberados ou aposentados ficam no histórico e saem do elenco ativo.
 
 ## Finanças e treinador
 
-O extrato registra saldo inicial, bilheteria, prêmios de vitória e título, salários
-e transferências. A folha mensal é distribuída em quatro parcelas de rodada. Se
+O extrato registra saldo inicial, bilheteria, prêmios de vitória e título, salários,
+transferências e obras do estádio. A folha mensal é distribuída em quatro parcelas de rodada. Se
 o caixa faltar, a parte não paga entra em salários em atraso e passa à rodada
 seguinte. Cada lançamento tem uma origem única para impedir cobrança duplicada.
 
@@ -40,3 +43,15 @@ clube da Série D. O histórico registra contratações e trocas após demissão
 
 O sorteio inicial do modo Free vale para a criação da carreira. Propostas por
 mérito permitem mudar de clube dentro do mesmo save, inclusive no modo Free.
+
+## Estádio e bilheteria
+
+Cada clube inicia com uma capacidade compatível com sua divisão. A aba Estádio
+permite construir blocos de 5.000 lugares até o limite de 80.000. A obra é paga
+à vista, fica registrada no extrato e aumenta de preço conforme o estádio cresce.
+
+Em cada mando, público e receita são calculados com a capacidade e a reputação
+dos clubes. O ingresso custa R$ 30 no modelo atual, e a ocupação fica limitada
+entre 50% e 95% da capacidade. O público e a receita efetivos ficam salvos na
+partida e aparecem em seus detalhes; a bilheteria também entra no extrato do
+mandante.

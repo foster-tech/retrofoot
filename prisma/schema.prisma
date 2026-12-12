@@ -92,6 +92,7 @@ enum LedgerKind {
   PAYROLL
   TRANSFER_IN
   TRANSFER_OUT
+  STADIUM
 }
 
 enum DepartureReason {
@@ -274,6 +275,7 @@ model GameClub {
   currentDivision    Division          @map("current_division")
   budgetCents        BigInt            @default(0) @map("budget_cents")
   wageArrearsCents   BigInt            @default(0) @map("wage_arrears_cents")
+  stadiumCapacity    Int               @default(10000) @map("stadium_capacity")
   reputation         Int               @default(50)
   trainingFocus      TrainingFocus     @default(BALANCED) @map("training_focus")
   createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -489,6 +491,8 @@ model Fixture {
   statistics     Json?
   homeDiscipline Int           @default(0) @map("home_discipline")
   awayDiscipline Int           @default(0) @map("away_discipline")
+  attendance      Int?
+  gateRevenueCents BigInt?      @map("gate_revenue_cents")
   decider        Json?
   playedAt       DateTime?     @map("played_at") @db.Timestamptz(3)
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)

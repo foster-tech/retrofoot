@@ -14,7 +14,10 @@ export async function readManagement(database: PrismaClient, userId: string, gam
   const clubId = game?.managedClubId;
   if (!clubId || !season) return null;
   const others = (await participatingClubIds(database, gameId, season.id)).filter((id) => id !== clubId);
-  const playerFields = { id: true, firstName: true, lastName: true, position: true, overall: true, salaryCents: true, contractEndsYear: true, status: true } as const;
+  const playerFields = {
+    id: true, firstName: true, lastName: true, birthDate: true, position: true, overall: true, potential: true,
+    salaryCents: true, contractEndsYear: true, status: true,
+  } as const;
   const [club, roster, players, partners, deals, ledger, offers, history] = await Promise.all([
     database.gameClub.findUnique({ where: { gameId_id: { gameId, id: clubId } }, include: { ledger: { where: { sourceKey: "opening" }, select: { id: true }, take: 1 } } }),
     database.player.findMany({ where: { gameId, clubId, departureYear: null }, select: playerFields, orderBy: [{ contractEndsYear: "asc" }, { overall: "desc" }] }),

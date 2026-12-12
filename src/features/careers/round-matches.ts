@@ -1,5 +1,6 @@
 import { formations, selectLineup, type MatchPlayer } from "@/domain/simulation/lineups";
 import { defaultSubstitutions, simulateMatch, simulationVersion } from "@/domain/simulation/match";
+import { initialStadiumCapacity } from "@/domain/management/rules";
 import { type Game, type Prisma, type Season, type Tactic } from "@/generated/prisma/client";
 import { friendlyRulesVersion } from "@/features/competitions/calendar-store";
 import { buildRivalSquad } from "@/features/squad/initial-squad";
@@ -9,6 +10,8 @@ import type { PlayedMatch } from "./round-types";
 const gameClubFields = { select: { id: true, name: true } } as const;
 const resultFields = {
   id: true,
+  attendance: true,
+  gateRevenueCents: true,
   events: true,
   statistics: true,
   decider: true,
@@ -25,6 +28,7 @@ export async function readPlayedMatches(database: Pick<Prisma.TransactionClient,
   });
   return fixtures.map((fixture): PlayedMatch => ({
     ...fixture,
+    gateRevenueCents: fixture.gateRevenueCents?.toString() ?? null,
     competition: fixture.competition.name,
     events: fixture.events as PlayedMatch["events"],
     statistics: fixture.statistics as PlayedMatch["statistics"],
@@ -54,6 +58,7 @@ async function scheduleFriendly(database: Prisma.TransactionClient, game: Game, 
     create: {
       gameId: game.id, clubId: rival.clubId, currentDivision: rival.division,
       name: rival.club.name, shortName: rival.club.shortName,
+      stadiumCapacity: initialStadiumCapacity[rival.division],
     },
   });
   const competition = await database.competition.upsert({

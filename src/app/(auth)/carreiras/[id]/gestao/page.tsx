@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { playerValue } from "@/domain/management/rules";
+import { matchdayGate, nextStadiumExpansion, playerValue } from "@/domain/management/rules";
 import { getCurrentUser } from "@/features/auth/current-user";
 import { readManagement } from "@/features/management/overview";
 import { formatGameMoney as money, managementMessages, moneyInputValue as inputMoney } from "@/features/management/presentation";
@@ -14,9 +14,15 @@ import { manageClub } from "./actions";
 import { ManagementSubmit, TransferForm } from "./forms";
 import styles from "./management.module.css";
 
-const tabs = { financas: "Finanças", mercado: "Mercado", contratos: "Contratos", treinador: "Treinador" };
-const kinds = { OPENING: "Saldo inicial", GATE: "Bilheteria", PRIZE: "Premiação", PAYROLL: "Salários", TRANSFER_IN: "Venda", TRANSFER_OUT: "Compra" };
+const tabs = { financas: "Finanças", mercado: "Mercado", contratos: "Contratos", estadio: "Estádio", treinador: "Treinador" };
+const kinds = { OPENING: "Saldo inicial", GATE: "Bilheteria", PRIZE: "Premiação", PAYROLL: "Salários", TRANSFER_IN: "Venda", TRANSFER_OUT: "Compra", STADIUM: "Obra do estádio" };
 const moves = { STARTED: "Primeiro clube", HIRED: "Proposta aceita", DISMISSED: "Novo clube após demissão" };
+const numbers = new Intl.NumberFormat("pt-BR");
+const positions = {
+  GOALKEEPER: "Goleiro", RIGHT_BACK: "Lateral direito", LEFT_BACK: "Lateral esquerdo", CENTER_BACK: "Zagueiro",
+  DEFENSIVE_MIDFIELDER: "Volante", MIDFIELDER: "Meio-campista", ATTACKING_MIDFIELDER: "Meia-atacante",
+  WINGER: "Ponta", FORWARD: "Atacante",
+};
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ aba?: string; pagina?: string; resultado?: string }> };
 type View = NonNullable<Awaited<ReturnType<typeof readManagement>>>;
@@ -46,6 +52,7 @@ function Market({ view }: { view: View }) {
   const props = { gameId: view.club.gameId, clubId: view.club.id, year: view.season.year };
   const offerOptions = (players: View["roster"], selectClub?: (playerId: string) => string | undefined) => players.map((player) => ({
     id: player.id, name: `${player.firstName} ${player.lastName}`, club: selectClub?.(player.id),
+    age: view.season.year - player.birthDate.getUTCFullYear(), overall: player.overall, position: positions[player.position], potential: player.potential,
     value: inputMoney(playerValue(player.overall)), salary: inputMoney(player.salaryCents > 0n ? player.salaryCents : 750_000n), reference: money(playerValue(player.overall)),
   }));
   const buyRequest = randomUUID();
@@ -63,6 +70,38 @@ function Market({ view }: { view: View }) {
       {view.deals.length > 0 && <ul className={styles.list} aria-label="Propostas registradas">
         {view.deals.map((deal) => <li key={deal.id}>{deal.player.firstName} {deal.player.lastName} · {deal.seller.name} → {deal.buyer.name} · {money(deal.feeCents)} · {deal.accepted ? "Aceita" : "Recusada"}</li>)}
       </ul>}
+    </div>
+  );
+}
+
+function Stadium({ view }: { view: View }) {
+  const expansion = nextStadiumExpansion(view.club.stadiumCapacity);
+  const currentGate = matchdayGate(view.club.stadiumCapacity, view.club.reputation, 50);
+  const expandedGate = expansion ? matchdayGate(expansion.nextCapacity, view.club.reputation, 50) : currentGate;
+  return (
+    <div className={styles.screen}>
+      <section className={styles.stadiumCard} aria-labelledby="stadium-heading">
+        <div><p>Estádio do clube</p><h2 id="stadium-heading">{numbers.format(view.club.stadiumCapacity)} lugares</h2></div>
+        <p>Receita estimada por mando <strong>{money(currentGate.revenueCents)}</strong></p>
+      </section>
+      {expansion ? (
+        <div className={styles.stadiumGrid}>
+          <dl className={styles.stadiumFacts}>
+            <div><dt>Nova capacidade</dt><dd>{numbers.format(expansion.nextCapacity)}</dd></div>
+            <div><dt>Novos lugares</dt><dd>+{numbers.format(expansion.addedSeats)}</dd></div>
+            <div><dt>Custo da obra</dt><dd>{money(expansion.costCents)}</dd></div>
+            <div><dt>Receita estimada após a obra</dt><dd>{money(expandedGate.revenueCents)}</dd></div>
+          </dl>
+          <form action={manageClub} className={styles.form}>
+            <ManagementFields view={view} intent="stadium" />
+            <input name="expectedCapacity" type="hidden" value={view.club.stadiumCapacity} />
+            <h3>Ampliar arquibancadas</h3>
+            <p>A obra é paga à vista e aumenta o potencial de público e bilheteria nos próximos jogos como mandante.</p>
+            <ManagementSubmit disabled={view.balance < expansion.costCents}>{`Construir +${numbers.format(expansion.addedSeats)} lugares`}</ManagementSubmit>
+            {view.balance < expansion.costCents && <p className={shell.notice}>O saldo atual não cobre o custo desta obra.</p>}
+          </form>
+        </div>
+      ) : <p>O estádio atingiu a capacidade máxima de {numbers.format(view.club.stadiumCapacity)} lugares.</p>}
     </div>
   );
 }
@@ -105,6 +144,7 @@ async function Management({ params, searchParams }: Props) {
       {notice && <p role={query.resultado === "saved" ? "status" : "alert"} className={query.resultado === "saved" ? undefined : shell.notice}>{notice}</p>}
       {tab === "mercado" && <Market view={view} />}
       {tab === "contratos" && <Contracts view={view} />}
+      {tab === "estadio" && <Stadium view={view} />}
       {tab === "financas" && (
         <>
           <p>Salários em atraso · {money(view.club.wageArrearsCents)}</p>

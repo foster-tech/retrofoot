@@ -5,6 +5,10 @@
 .form label { display: grid; gap: .3rem; }
 .form input, .form select { min-height: 44px; width: 100%; min-width: 0; border-radius: 4px; }
 .reference { color: var(--muted); font-size: .84rem; }
+.playerFacts, .stadiumFacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .5rem; }
+.playerFacts div, .stadiumFacts div { display: grid; gap: .15rem; padding: .6rem; background: var(--background); border: 1px solid var(--line); }
+.playerFacts dt, .stadiumFacts dt { color: var(--muted); font-size: .72rem; }
+.playerFacts dd, .stadiumFacts dd { color: var(--accent); font: 800 1rem/1.2 var(--font-mono); }
 .links { display: flex; flex-wrap: wrap; gap: .55rem; }
 .links a, .form input, .form select { padding: .5rem .65rem; color: var(--foreground); background: var(--background); border: 1px solid var(--line); }
 .links a { display: inline-flex; align-items: center; min-height: 44px; border-radius: 4px; }
@@ -21,7 +25,18 @@
 .balance { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); align-items: center; }
 .balance p { display: grid; gap: .2rem; color: var(--muted); }
 .balance strong { color: var(--accent); font: 700 clamp(1.1rem, 3vw, 1.65rem) var(--font-mono); }
+.stadiumCard { display: flex; align-items: end; justify-content: space-between; gap: 1rem; padding: clamp(1rem, 3vw, 1.5rem); background: linear-gradient(120deg, #15281b, #0c1610); border: 1px solid #5e7d52; border-radius: 5px; }
+.stadiumCard > div { display: grid; gap: .25rem; }
+.stadiumCard p { color: var(--muted); }
+.stadiumCard h2, .stadiumCard strong { color: var(--accent); font-family: var(--font-mono); }
+.stadiumCard h2 { font-size: clamp(1.6rem, 6vw, 2.5rem); }
+.stadiumGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: .85rem; align-items: start; }
+.stadiumFacts { padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; }
 .contract { border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
 .contract summary { min-height: 52px; padding: .85rem; cursor: pointer; }
 .contract summary span { color: var(--muted); margin-inline-start: .65rem; }
 .contract form { border: 0; border-top: 1px solid var(--line); }
+
+@media (max-width: 600px) {
+  .stadiumCard { align-items: start; flex-direction: column; }
+}

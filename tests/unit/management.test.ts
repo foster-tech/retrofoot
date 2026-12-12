@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { evolvePlayer, marketIsOpen, nextMatchday, payWages, reputationForDivision, seasonReputation } from "../../src/domain/management/rules";
+import {
+  evolvePlayer, marketIsOpen, matchdayGate, nextMatchday, nextStadiumExpansion, payWages, reputationForDivision,
+  seasonReputation,
+} from "../../src/domain/management/rules";
 
 test("uses the competitive calendar for transfer windows and carries unpaid cents forward", () => {
   const start = 6;
@@ -16,4 +19,14 @@ test("keeps attributes bounded and rewards a promotion with coaching reputation"
   assert.equal(evolvePlayer(1, 70, 36, 40), 0);
   assert.ok(seasonReputation(25, 1, 64, true, false) >= reputationForDivision.C);
   assert.ok(seasonReputation(25, 64, 64, false, true) < reputationForDivision.D);
+});
+
+test("prices stadium expansions and limits ticket revenue to its capacity", () => {
+  assert.deepEqual(nextStadiumExpansion(10_000), {
+    addedSeats: 5_000,
+    costCents: 550_000_000n,
+    nextCapacity: 15_000,
+  });
+  assert.equal(nextStadiumExpansion(80_000), null);
+  assert.deepEqual(matchdayGate(10_000, 50, 50), { attendance: 7_200, revenueCents: 21_600_000n });
 });

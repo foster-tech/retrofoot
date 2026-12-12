@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { matchMinutes, type MatchEvent } from "@/domain/simulation/match";
 import { latestEventAt, matchesForManagedCompetition, pauseAtMinute, scoreAt } from "@/features/careers/round-playback";
 import type { PlayedMatch, RoundView } from "@/features/careers/round-types";
+import { formatGameMoney } from "@/features/management/presentation";
 import { SquadScreen } from "@/features/squad/components/squad-screen";
 
 import styles from "./round-screen.module.css";
@@ -172,7 +173,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
               <p>Resultados ao vivo</p>
               <h2 id="match-title">{round.seasonYear} · Rodada {round.resultingRound} · {match.competition}</h2>
             </div>
-            <span className={styles.clock} aria-live="polite">{minute === matchMinutes ? "Fim de jogo · 90′" : minute === 45 && !playing ? "Intervalo · 45′" : `${minute}′`}</span>
+            <span className={`${styles.clock} ${styles.matchClock}`} aria-live="polite">{minute === matchMinutes ? "Fim de jogo · 90′" : minute === 45 && !playing ? "Intervalo · 45′" : `${minute}′`}</span>
           </header>
 
           <div className={styles.playbackControls}>
@@ -205,6 +206,12 @@ export function RoundScreen({ gameId }: { gameId: string }) {
             </div>
             {minute === matchMinutes && (
               <p className={styles.status}>Finalizações {match.statistics.home.shots} – {match.statistics.away.shots} · No alvo {match.statistics.home.onTarget} – {match.statistics.away.onTarget}</p>
+            )}
+            {match.attendance !== null && match.gateRevenueCents !== null && (
+              <dl className={styles.matchFinance} aria-label="Público e bilheteria da partida">
+                <div><dt>Ingressos vendidos</dt><dd>{match.attendance.toLocaleString("pt-BR")}</dd></div>
+                <div><dt>Receita de bilheteria</dt><dd>{formatGameMoney(BigInt(match.gateRevenueCents))}</dd></div>
+              </dl>
             )}
             {minute === matchMinutes && match.decider && (
               <p>

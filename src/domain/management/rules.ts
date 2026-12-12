@@ -7,6 +7,10 @@ export const startingBudgets: Record<DivisionCode, bigint> = {
 export const reputationForDivision: Record<DivisionCode, number> = { A: 75, B: 58, C: 42, D: 25 };
 export const minimumSquad = 16;
 export const maximumSquad = 26;
+export const initialStadiumCapacity: Record<DivisionCode, number> = { A: 40_000, B: 28_000, C: 18_000, D: 10_000 };
+export const stadiumExpansionSeats = 5_000;
+export const maximumStadiumCapacity = 80_000;
+export const ticketPriceCents = 3_000n;
 
 export function nextMatchday(currentRound: number, calendarStartRound: number | null) {
   return Math.max(1, currentRound + 2 - (calendarStartRound ?? 1));
@@ -18,6 +22,21 @@ export function marketIsOpen(matchday: number) {
 
 export function playerValue(overall: number) {
   return BigInt(overall * overall) * 20_000n;
+}
+
+export function nextStadiumExpansion(capacity: number) {
+  if (!Number.isSafeInteger(capacity) || capacity < 1_000 || capacity >= maximumStadiumCapacity) return null;
+  const nextCapacity = Math.min(maximumStadiumCapacity, capacity + stadiumExpansionSeats);
+  const addedSeats = nextCapacity - capacity;
+  const costPerSeatCents = 100_000n + BigInt(Math.floor(capacity / 10_000)) * 10_000n;
+  return { addedSeats, costCents: BigInt(addedSeats) * costPerSeatCents, nextCapacity };
+}
+
+export function matchdayGate(capacity: number, homeReputation: number, awayReputation: number) {
+  const safeCapacity = Math.max(0, Math.trunc(capacity));
+  const occupancyPercent = Math.min(95, Math.max(50, 55 + Math.trunc(homeReputation / 4) + Math.trunc(awayReputation / 10)));
+  const attendance = Math.trunc(safeCapacity * occupancyPercent / 100);
+  return { attendance, revenueCents: BigInt(attendance) * ticketPriceCents };
 }
 
 export function payWages(balance: bigint, payroll: bigint, arrears: bigint) {
