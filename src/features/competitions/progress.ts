@@ -10,6 +10,7 @@ import { openClubAccounts, postLedger } from "@/features/management/finances";
 import { prepareWorldSquads, renewSeasonSquads } from "@/features/squad/season-roster";
 
 import { persistSchedule, startNextSeason } from "./calendar-store";
+import { individualAwardPrizeCents, readIndividualAwards } from "./individual-awards";
 
 export const phaseFixtureFields = {
   id: true, round: true, phase: true, groupNumber: true, tieNumber: true, simulationSeed: true,
@@ -138,9 +139,21 @@ export async function completeSeasonRound(database: Prisma.TransactionClient, ga
 
     if (!nextDates) {
       outcome.champion = outcome.ranking[0];
-      await postLedger(database, season, round, [{
+      const awards = await readIndividualAwards(database, game.id, competition.id);
+      const entries = [{
         clubId: outcome.champion, kind: "PRIZE", amountCents: 150_000_000n, sourceKey: `title:${competition.id}`,
-      }]);
+      }] satisfies Parameters<typeof postLedger>[3];
+      const scorer = awards.scorers[0];
+      const goalkeeper = awards.goalkeepers[0];
+      if (scorer) entries.push({
+        clubId: scorer.clubId, kind: "PRIZE", amountCents: individualAwardPrizeCents,
+        sourceKey: `award-scorer:${competition.id}:${scorer.playerId}`,
+      });
+      if (goalkeeper) entries.push({
+        clubId: goalkeeper.clubId, kind: "PRIZE", amountCents: individualAwardPrizeCents,
+        sourceKey: `award-goalkeeper:${competition.id}:${goalkeeper.playerId}`,
+      });
+      await postLedger(database, season, round, entries);
     } else {
       const schedule = nextPhase?.format === "GROUPS"
         ? roundRobin(snakeGroups(nextSeeds, nextPhase.groups ?? 1), nextDates, phase + 1, nextPhase.legs)

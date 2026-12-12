@@ -3,14 +3,17 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { getCurrentUser } from "@/features/auth/current-user";
+import { individualAwardPrizeCents } from "@/features/competitions/individual-awards";
 import { getCompetitionOverview } from "@/features/competitions/overview";
+import { formatGameMoney as money } from "@/features/management/presentation";
 import { getDatabaseClient } from "@/infrastructure/database/client";
 
 import shell from "@/features/careers/components/career-shell.module.css";
 import styles from "./competitions.module.css";
 
-type Options = { ano?: string; torneio?: string; fase?: string; rodada?: string; grupo?: string };
+type Options = { ano?: string; torneio?: string; fase?: string; rodada?: string; grupo?: string; aba?: string };
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Options> };
+const decimal = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 async function Competitions({ params, searchParams }: Props) {
   const [{ id }, options, user] = await Promise.all([params, searchParams, getCurrentUser()]);
@@ -23,6 +26,7 @@ async function Competitions({ params, searchParams }: Props) {
   const tables = view.tables ?? [];
   const table = tables.find(({ number }) => String(number) === options.grupo) ??
     tables.find(({ rows }) => rows.some(({ clubId }) => clubId === view.managedClubId)) ?? tables[0];
+  const section = options.aba === "premiacoes" ? "premiacoes" : "visao-geral";
 
   return (
     <div className={styles.screen}>
@@ -39,6 +43,49 @@ async function Competitions({ params, searchParams }: Props) {
           {view.outcome?.champion && <p className={styles.champion}>Campeão · {view.clubs.get(view.outcome.champion)}</p>}
           {view.outcome && view.outcome.promoted.length > 0 && <p>Acesso · {view.outcome.promoted.map((club) => view.clubs.get(club)).join(", ")}</p>}
           {view.outcome && view.outcome.relegated.length > 0 && <p>Rebaixamento · {view.outcome.relegated.map((club) => view.clubs.get(club)).join(", ")}</p>}
+          <nav className={styles.links} aria-label="Seções da competição">
+            <Link href={href({ ano: String(view.season.year), torneio: view.competition.division ?? "copa" })}
+              aria-current={section === "visao-geral" ? "page" : undefined}>Visão geral</Link>
+            <Link href={href({ ano: String(view.season.year), torneio: view.competition.division ?? "copa", aba: "premiacoes" })}
+              aria-current={section === "premiacoes" ? "page" : undefined}>Premiações</Link>
+          </nav>
+          {section === "premiacoes" ? (
+            <section className={styles.awards} aria-labelledby="awards-title">
+              <header>
+                <h3 id="awards-title">Destaques individuais</h3>
+                <p>{view.outcome?.champion ? "Premiações registradas no encerramento da competição." : "Os líderes recebem a premiação quando a competição terminar."}</p>
+                <p>Prêmio ao clube de cada vencedor · <strong>{money(individualAwardPrizeCents)}</strong></p>
+              </header>
+              <div className={styles.awardGrid}>
+                <section className={shell.panel} aria-labelledby="scorers-title">
+                  <h4 id="scorers-title">Artilharia</h4>
+                  {view.awards && view.awards.scorers.length > 0 ? <div className={styles.tableWrap} role="region" tabIndex={0} aria-label="Ranking de artilheiros">
+                    <table>
+                      <caption>Gols na competição</caption>
+                      <thead><tr><th scope="col">Pos.</th><th scope="col">Jogador</th><th scope="col">Clube</th><th scope="col">Gols</th></tr></thead>
+                      <tbody>{view.awards.scorers.map((player, index) => <tr key={player.playerId} className={player.clubId === view.managedClubId ? styles.managed : undefined}>
+                        <td>{index + 1}</td><th scope="row">{player.playerName}</th><td>{view.clubs.get(player.clubId)}</td><td>{player.goals}</td>
+                      </tr>)}</tbody>
+                    </table>
+                  </div> : <p>A artilharia aparecerá após os primeiros gols.</p>}
+                </section>
+                <section className={shell.panel} aria-labelledby="goalkeepers-title">
+                  <h4 id="goalkeepers-title">Goleiros menos vazados</h4>
+                  {view.awards && view.awards.goalkeepers.length > 0 ? <div className={styles.tableWrap} role="region" tabIndex={0} aria-label="Ranking de goleiros menos vazados">
+                    <table>
+                      <caption>Menor média de gols sofridos</caption>
+                      <thead><tr><th scope="col">Pos.</th><th scope="col">Goleiro</th><th scope="col">Clube</th><th scope="col">J</th><th scope="col">GS</th><th scope="col">Média</th></tr></thead>
+                      <tbody>{view.awards.goalkeepers.map((player, index) => <tr key={player.playerId} className={player.clubId === view.managedClubId ? styles.managed : undefined}>
+                        <td>{index + 1}</td><th scope="row">{player.playerName}</th><td>{view.clubs.get(player.clubId)}</td>
+                        <td>{player.appearances}</td><td>{player.goalsAgainst}</td><td>{decimal.format(player.goalsAgainst / player.appearances)}</td>
+                      </tr>)}</tbody>
+                    </table>
+                  </div> : <p>O ranking aparecerá após as primeiras partidas.</p>}
+                </section>
+              </div>
+              {view.awards && <p className={styles.rule}>Elegibilidade dos goleiros: pelo menos {view.awards.minimumGoalkeeperAppearances} {view.awards.minimumGoalkeeperAppearances === 1 ? "jogo" : "jogos"}, metade da maior campanha atual. Empates usam nome e identificador como desempate determinístico.</p>}
+            </section>
+          ) : <>
           {view.phases.length > 1 && (
             <nav className={styles.links} aria-label="Fases">
               {view.phases.map(({ index, name }) => (
@@ -107,6 +154,7 @@ async function Competitions({ params, searchParams }: Props) {
               ))}
             </ul>
           </section>}
+          </>}
         </>
       ) : <p>Abra a tela de rodada para iniciar o calendário desta carreira.</p>}
     </div>

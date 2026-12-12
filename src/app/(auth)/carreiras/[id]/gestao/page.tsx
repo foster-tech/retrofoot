@@ -153,7 +153,9 @@ async function Management({ params, searchParams }: Props) {
               <caption>Extrato</caption>
               <thead><tr><th scope="col">Ano e rodada</th><th scope="col">Lançamento</th><th scope="col">Movimentação</th><th scope="col">Salários devidos</th></tr></thead>
               <tbody>{view.ledger.map((entry) => <tr key={entry.id}>
-                <td>{entry.year} · {entry.round}</td><th scope="row">{kinds[entry.kind]}</th><td>{money(entry.amountCents)}</td>
+                <td>{entry.year} · {entry.round}</td><th scope="row"><span>{kinds[entry.kind]}</span>
+                  {entry.description && <small className={styles.ledgerDescription}>{entry.description}</small>}
+                </th><td>{money(entry.amountCents)}</td>
                 <td>{entry.obligationCents === null ? "—" : money(entry.obligationCents)}</td>
               </tr>)}</tbody>
             </table>

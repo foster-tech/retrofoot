@@ -20,7 +20,7 @@ O seed contém somente nomes e dados fictícios para desenvolvimento e testes; n
 - `Season`: temporada numerada e única por carreira;
 - `Competition`: competição versionada com divisão e desfecho registrados na temporada;
 - `CompetitionClub`: participantes de uma competição;
-- `Fixture`: partida com fase, grupo ou chave, placar, seed, versão do motor, eventos, estatísticas, público, receita de bilheteria e desempate;
+- `Fixture`: partida com fase, grupo ou chave, placar, seed, versão do motor, eventos, estatísticas (incluindo o goleiro titular), público, receita de bilheteria e desempate;
 - `Tactic`: formação, titulares, reservas e instruções persistidas por carreira.
 
 ## Integridade

@@ -3,6 +3,7 @@ import type { KnockoutDecision } from "@/domain/competitions/knockout";
 import type { LeagueOutcome } from "@/domain/competitions/pyramid";
 import type { PrismaClient } from "@/generated/prisma/client";
 
+import { readIndividualAwards } from "./individual-awards";
 import { phaseFixtureFields, phaseTables } from "./progress";
 
 const phaseNames: Record<string, string> = {
@@ -16,7 +17,7 @@ export async function getCompetitionOverview(
   database: PrismaClient,
   userId: string,
   gameId: string,
-  options: { ano?: string; torneio?: string; fase?: string; rodada?: string },
+  options: { ano?: string; torneio?: string; fase?: string; rodada?: string; aba?: string },
 ) {
   const game = await database.game.findFirst({
     where: { id: gameId, userId },
@@ -41,9 +42,12 @@ export async function getCompetitionOverview(
     competitions.find((entry) => entry.division && entry.entries.length) ?? competitions[0];
   if (!competition) return { seasons, season, competition: null } as const;
 
-  const fixtures = await database.fixture.findMany({
-    where: { competitionId: competition.id }, select: { ...phaseFixtureFields, decider: true }, orderBy: [{ round: "asc" }, { tieNumber: "asc" }, { id: "asc" }],
-  });
+  const [fixtures, awards] = await Promise.all([
+    database.fixture.findMany({
+      where: { competitionId: competition.id }, select: { ...phaseFixtureFields, decider: true }, orderBy: [{ round: "asc" }, { tieNumber: "asc" }, { id: "asc" }],
+    }),
+    options.aba === "premiacoes" ? readIndividualAwards(database, gameId, competition.id) : Promise.resolve(null),
+  ]);
   const league = competition.division ? rules.leagues[competition.division] : undefined;
   const phases = [...new Set(fixtures.flatMap((fixture) => fixture.phase === null ? [] : [fixture.phase]))].map((index) => ({
     index, name: league ? phaseNames[league.phases[index].id] : cupNames[index],
@@ -61,7 +65,7 @@ export async function getCompetitionOverview(
   const round = rounds.find((entry) => String(entry) === options.rodada) ??
     inPhase.find((fixture) => fixture.status === "SCHEDULED")?.round ?? rounds.at(-1);
   return {
-    seasons, season, competition, phases, phase, rounds, round,
+    seasons, season, competition, phases, phase, rounds, round, awards,
     clubs: new Map(game.clubs.map(({ id, name }) => [id, name])),
     managedClubId: game.managedClubId,
     tournaments: competitions.map(({ division, name }) => ({ key: division ?? "copa", name })),

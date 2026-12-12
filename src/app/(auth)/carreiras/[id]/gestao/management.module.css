@@ -17,6 +17,7 @@
 .form button { justify-self: start; cursor: pointer; }
 .form button:disabled { opacity: .5; cursor: default; }
 .tableWrap { overflow-x: auto; }
+.ledgerDescription { display: block; margin-top: .2rem; color: var(--muted); font-weight: 400; }
 .tableWrap table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .tableWrap caption { text-align: left; padding-bottom: .55rem; font-weight: 700; }
 .tableWrap th, .tableWrap td { padding: .55rem; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
