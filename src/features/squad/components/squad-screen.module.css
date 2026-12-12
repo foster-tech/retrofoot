@@ -16,3 +16,5 @@
 .tableWrap th small { color: var(--muted); font-weight: normal; margin-top: .2rem; }
 .tableWrap td[data-unavailable] { color: var(--warning); }
 .message { color: var(--accent); }
+.compact { padding: 0; border: 0; background: transparent; }
+.compact .tableWrap { max-height: min(50vh, 34rem); }

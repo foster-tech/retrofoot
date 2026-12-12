@@ -75,6 +75,12 @@ test("cria carreiras Free e Premium, isola contas e preserva a rodada e o histó
     const selectedScore = result.locator("article strong");
     const score = await selectedScore.textContent();
     await result.getByRole("button", { name: "Rever narração" }).click();
+    await result.getByRole("button", { name: "Ajustar time" }).click();
+    const adjustments = page.getByRole("dialog", { name: "Ajustes durante o jogo" });
+    await expect(adjustments).toBeVisible();
+    await adjustments.getByRole("button", { name: "Fechar ajustes" }).click();
+    await expect(adjustments).toBeHidden();
+    await expect(result.getByRole("button", { name: "Continuar rodada" })).toBeVisible();
     await result.getByRole("button", { name: "Ver placar final" }).click();
     await expect(selectedScore).toHaveText(score ?? "");
     expect((await readCareer(page, free.id)).season.currentRound).toBe(1);

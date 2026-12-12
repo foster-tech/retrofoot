@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { matchesForManagedCompetition, pauseAtMinute, scoreAt } from "../../src/features/careers/round-playback";
+import { latestEventAt, matchesForManagedCompetition, pauseAtMinute, scoreAt } from "../../src/features/careers/round-playback";
 import type { PlayedMatch } from "../../src/features/careers/round-types";
 
 function match(id: string, competition: string, home: string, away: string, events: PlayedMatch["events"] = []): PlayedMatch {
@@ -28,6 +28,8 @@ test("shows only the managed competition and calculates live scores", () => {
   assert.deepEqual(matchesForManagedCompetition(matches, "club").map(({ id }) => id), ["managed", "same"]);
   assert.equal(scoreAt(managed, 45, "home"), 1);
   assert.equal(scoreAt(managed, 45, "away"), 0);
+  assert.equal(latestEventAt(managed, 45)?.playerName, "Camisa 9");
+  assert.equal(latestEventAt(managed, 5), undefined);
 });
 
 test("pauses at halftime and on critical managed-match events", () => {

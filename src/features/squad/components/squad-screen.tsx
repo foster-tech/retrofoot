@@ -40,7 +40,11 @@ async function roster(root: string, signal?: AbortSignal) {
   return ((await response.json()) as { players: Player[] }).players;
 }
 
-export function SquadScreen({ gameId }: { gameId: string }) {
+export function SquadScreen({ gameId, compact = false, onSaved }: {
+  compact?: boolean;
+  gameId: string;
+  onSaved?: () => void;
+}) {
   const root = `/api/careers/${gameId}`;
   const [players, setPlayers] = useState<Player[] | null>(null);
   const [roles, setRoles] = useState<Record<string, Role>>({});
@@ -126,7 +130,10 @@ export function SquadScreen({ gameId }: { gameId: string }) {
         const feedback = await response.json() as { error?: string };
         setMessage({ error: true, text: feedback.error ?? "Confira as posições e a disponibilidade dos atletas." });
       } else if (!response.ok) throw new Error();
-      else setMessage({ text: "Escalação e tática salvas." });
+      else {
+        setMessage({ text: "Escalação e tática salvas." });
+        onSaved?.();
+      }
     } catch {
       setMessage({ error: true, text: "Não foi possível salvar. Suas alterações continuam na tela." });
     } finally {
@@ -159,7 +166,7 @@ export function SquadScreen({ gameId }: { gameId: string }) {
 
   return (
     <div className={styles.screen} aria-busy={Boolean(busy)}>
-      <form className={shell.panel} onSubmit={(event) => void save(event)}>
+      <form className={`${shell.panel} ${compact ? styles.compact : ""}`} onSubmit={(event) => void save(event)}>
         <div className={styles.heading}><h2>Escalação</h2><p>{starters.length}/11 titulares · {reserves.length}/12 reservas</p></div>
         <fieldset className={styles.controls} disabled={Boolean(busy)}>
           <legend className={shell.statusText}>Ajustes táticos</legend>
@@ -199,7 +206,7 @@ export function SquadScreen({ gameId }: { gameId: string }) {
         </div> : <p>Não há atletas no filtro selecionado.</p>}
       </form>
 
-      <section className={shell.panel} aria-labelledby="training-heading">
+      {!compact && <section className={shell.panel} aria-labelledby="training-heading">
         <h2 id="training-heading">Treinamento</h2>
         <div className={styles.controls}>
           <label>Foco do treino<select value={focus} onChange={(event) => setFocus(event.target.value)}>
@@ -208,7 +215,7 @@ export function SquadScreen({ gameId }: { gameId: string }) {
           <button className={`${shell.button} ${shell.secondary}`} disabled={Boolean(busy) || !players.length} type="button" onClick={() => void updateRoster(true)}>{busy === "train" ? "Aplicando…" : "Aplicar treino"}</button>
           {refreshNeeded && <button className={`${shell.button} ${shell.secondary}`} disabled={Boolean(busy)} type="button" onClick={() => void updateRoster(false)}>Atualizar elenco</button>}
         </div>
-      </section>
+      </section>}
     </div>
   );
 }

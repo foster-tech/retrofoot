@@ -1,18 +1,22 @@
 # Partidas e rodadas
 
 **Carreiras → Jogar rodada** abre a última rodada salva. O modo narrado exibe os
-eventos conforme o relógio avança, com pausa e velocidade ajustável. O modo rápido
+eventos conforme o relógio avança, com pausa e velocidades de 0,25× a 4×. A
+reprodução começa em 0,5× para facilitar a leitura. O modo rápido
 mostra imediatamente o mesmo resultado. É possível rever a narração depois de
 recarregar a página.
 
 Durante a narração, a tela acompanha simultaneamente os jogos da competição do
 clube comandado. O jogo do treinador fica destacado e qualquer placar abre os
 detalhes da partida. Os eventos aparecem do mais recente para o mais antigo, com
-identificação visual para gols, cartões e lesões.
+identificação visual para gols, cartões e lesões. Os detalhes da partida
+selecionada ficam antes da lista; cada linha da rodada mantém à direita o último
+lance ocorrido naquele jogo.
 
 A reprodução pausa e abre automaticamente o jogo do treinador no intervalo, em
-pênaltis, expulsões e lesões do próprio time. No intervalo, o atalho de escalação
-abre em uma nova aba para preservar a rodada pausada.
+pênaltis, expulsões e lesões do próprio time. O editor de escalação e tática abre
+em um modal na própria partida, e fechar ou salvar os ajustes mantém a rodada
+pausada até o treinador decidir continuar.
 
 O motor simula 90 minutos. Atributos, condição física, moral, tática, mando de
 campo e seed governam as oportunidades e os gols. A sequência registra cartões,

@@ -5,6 +5,13 @@ export function scoreAt(match: PlayedMatch, minute: number, side: MatchEvent["si
   return match.events.filter((event) => event.minute <= minute && event.type === "GOAL" && event.side === side).length;
 }
 
+export function latestEventAt(match: PlayedMatch, minute: number) {
+  for (let index = match.events.length - 1; index >= 0; index -= 1) {
+    if (match.events[index].minute <= minute) return match.events[index];
+  }
+  return undefined;
+}
+
 export function matchesForManagedCompetition(matches: PlayedMatch[], managedClubId: string | null) {
   const managed = matches.find(({ homeClub, awayClub }) =>
     homeClub.id === managedClubId || awayClub.id === managedClubId,
