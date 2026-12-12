@@ -2,7 +2,13 @@
 
 ## Decisão de produto
 
-O MVP usa o ano-base de jogo **2027** com dados integralmente fictícios. O ano identifica a versão inicial das regras do RetroFoot; não afirma reproduzir regulamentos, participantes ou resultados oficiais de 2027.
+O ano-base de jogo é **2027**. As novas carreiras começam com 20 clubes em
+cada divisão. A Série D usa turno e returno, com quatro acessos e quatro
+descensos. A Copa tem 64 vagas. Esses são os formatos do RetroFoot.
+
+Cada carreira registra a versão do catálogo usada na criação. As carreiras
+do catálogo original mantêm a Série D de 64 clubes, os grupos regionais e
+seus históricos.
 
 ## Origem e licença
 
@@ -10,7 +16,9 @@ Os nomes são produzidos deterministicamente pela combinação de 31 localidades
 
 As siglas das unidades federativas são usadas apenas como informação geográfica genérica. Elas não indicam que a localidade fictícia existe naquele estado.
 
-O dataset é conteúdo original do projeto e segue os mesmos termos de uso do repositório privado. Nenhuma licença esportiva ou de base externa é necessária para este catálogo. Dados reais só poderão substituí-lo quando houver fonte, licença e autorização documentadas.
+O catálogo fictício é conteúdo original do projeto. A edição de referência
+usa as fontes registradas no arquivo de importação. Documente a autorização
+de uso antes de disponibilizar essa edição ao público.
 
 ## Catálogo
 
@@ -19,7 +27,7 @@ O dataset é conteúdo original do projeto e segue os mesmos termos de uso do re
 | A | 20 | pontos corridos em turno e returno |
 | B | 20 | pontos corridos em turno e returno |
 | C | 20 | classificação, grupos de acesso e final |
-| D | 64 | grupos regionais e mata-matas |
+| D | 20 | pontos corridos em turno e returno |
 
 Cada registro contém identificador estável, slug, nome, nome curto, UF, divisão, posição inicial, ano, origem e versão do catálogo.
 
@@ -29,10 +37,9 @@ A copa fictícia reúne 64 clubes: 20 da A, 20 da B, 16 da C e 8 da D. São seis
 
 ## Versionamento
 
-- catálogo: `retrofoot-fictional-2027.1`;
-- regras: `retrofoot-2027.1`;
-- fonte: `RETROFOOT_FICTIONAL`;
-- oficial: `false`.
+- A edição original usa `retrofoot-fictional-2027.1` e as regras `retrofoot-2027.1`.
+- A edição de 20 clubes por divisão usa `retrofoot-fictional-2027.2` e as regras `retrofoot-2027.2`.
+- Edições importadas com o prefixo `retrofoot-real-` usam as regras `retrofoot-2027.2`.
 
 Qualquer alteração em quantidade, formato, acesso, rebaixamento ou vagas cria uma nova versão. Carreiras existentes preservam a versão gravada quando a temporada foi criada.
 
@@ -42,4 +49,22 @@ Qualquer alteração em quantidade, formato, acesso, rebaixamento ou vagas cria 
 npm run db:import:catalog
 ```
 
-Antes de gravar, o importador valida unicidade de IDs, slugs e nomes, quantidade e ranking por divisão, marcação fictícia, compatibilidade do ano e soma das vagas da copa. A operação usa `upsert` e pode ser repetida sem duplicar clubes.
+O comando sem argumentos importa os dois catálogos fictícios. Para carregar
+um catálogo de referência no banco de homologação, forneça o arquivo JSON.
+
+```bash
+npm run db:import:catalog -- caminho/catalogo.json
+```
+
+O arquivo tem `version`, `referenceDate` e `clubs`. Cada clube informa
+`slug`, `name`, `shortName`, `stateCode`, `division`, `ranking`,
+`source` e `sourceUrl`. A lista opcional `roster` tem o nome esportivo,
+a fonte, o endereço e a posição quando verificada. As fontes aceitas são
+`CBF`, `BID` e `CLUBE`. Inclua 20 clubes por divisão e quatro clubes de
+reserva da Série D com `reserve: true` e postos acima de 20.
+
+Defina `RETROFOOT_CATALOG_VERSION` com a versão importada no ambiente que
+deve usá-la para criar carreiras. A seleção inicial inclui apenas os clubes
+ativos. O elenco inicial copia os nomes disponíveis e completa as posições
+com os atletas gerados pelo motor. O jogo simula idade, atributos e situação
+contratual.

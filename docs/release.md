@@ -77,7 +77,7 @@ Prepare um PostgreSQL descartável com as migrations aplicadas e o catálogo
 importado. Defina `BENCHMARK_DATABASE_URL` com a URL desse banco e execute
 `npm run benchmark:seasons`.
 
-O ensaio simula duas temporadas com 124 clubes e 3.128 partidas. Mede a mediana,
+O ensaio simula duas temporadas com 80 clubes e 2.868 partidas. Mede a mediana,
 o p95 e o máximo do avanço de rodada. A meta observada no runner é p95 de até
 1.500 ms por rodada. Os limites de crescimento e os invariantes de domínio são
 verificados em cada execução. O ensaio confere a distribuição dos clubes pelas

@@ -1,9 +1,11 @@
+import { CATALOG_YEAR, isReferenceCatalog } from "@/domain/catalog";
+import { referenceRosterSchema } from "@/domain/catalog/reference";
 import { evolvePlayer } from "@/domain/management/rules";
 import { positionGroup } from "@/domain/simulation/lineups";
 import type { Game, Prisma, Season } from "@/generated/prisma/client";
 import { participatingClubIds } from "@/features/management/context";
 
-import { buildRivalSquad } from "./initial-squad";
+import { buildInitialSquad, buildRivalSquad } from "./initial-squad";
 
 async function insertSquads(database: Prisma.TransactionClient, players: Prisma.PlayerCreateManyInput[]) {
   const size = 1_000;
@@ -12,11 +14,38 @@ async function insertSquads(database: Prisma.TransactionClient, players: Prisma.
   }
 }
 
-export async function prepareWorldSquads(database: Prisma.TransactionClient, season: Season) {
+export async function prepareWorldSquads(
+  database: Prisma.TransactionClient,
+  season: Season,
+  game: Pick<Game, "catalogVersion" | "managedClubId">,
+) {
   const missing = await database.gameClub.findMany({
-    where: { gameId: season.gameId, players: { none: {} } }, select: { id: true },
+    where: { gameId: season.gameId, players: { none: {} } }, select: { id: true, clubId: true },
   });
-  await insertSquads(database, missing.flatMap(({ id }) => buildRivalSquad(season.gameId, id, season.year)));
+  if (!missing.length) return;
+  const references = isReferenceCatalog(game.catalogVersion) ? await database.clubSeason.findMany({
+    where: { catalogVersion: game.catalogVersion, year: CATALOG_YEAR, clubId: { in: missing.map(({ clubId }) => clubId) } },
+    select: { clubId: true, roster: true },
+  }) : [];
+  const rosters = new Map(references.map(({ clubId, roster }) => [clubId, referenceRosterSchema.safeParse(roster).data ?? []]));
+  await insertSquads(database, missing.flatMap(({ id, clubId }) => {
+    const names = rosters.get(clubId) ?? [];
+    const buildSquad = id === game.managedClubId ? buildInitialSquad : buildRivalSquad;
+    const squad = buildSquad(season.gameId, id, season.year, names.length);
+    const slots = squad.map((_, index) => index);
+    const ordered = [...names.filter((player) => player.position), ...names.filter((player) => !player.position)];
+    for (const { name, position } of ordered) {
+      const exact = position ? slots.findIndex((slot) => squad[slot].position === position) : -1;
+      const group = position && exact < 0
+        ? slots.findIndex((slot) => positionGroup[squad[slot].position] === positionGroup[position])
+        : -1;
+      const [index] = slots.splice(Math.max(0, exact, group), 1);
+      const player = squad[index];
+      const [firstName, ...lastName] = name.split(" ");
+      squad[index] = { ...player, firstName, lastName: lastName.join(" "), position: position ?? player.position };
+    }
+    return squad;
+  }));
 }
 
 export async function renewSeasonSquads(database: Prisma.TransactionClient, game: Game, next: Season) {

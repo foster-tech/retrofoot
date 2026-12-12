@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 
-import { seasonRules2027 } from "../src/domain/catalog";
+import { compactCatalogVersion, compactSeasonRules } from "../src/domain/catalog";
 import { seasonDates } from "../src/domain/competitions/calendar";
 import { maximumSquad, minimumSquad } from "../src/domain/management/rules";
 import { advanceCareerRound, createCareer } from "../src/features/careers/service";
@@ -12,7 +12,7 @@ const url = process.env.BENCHMARK_DATABASE_URL;
 if (!url) throw new Error("Defina BENCHMARK_DATABASE_URL com um PostgreSQL descartável e o catálogo importado.");
 const database = createDatabaseClient(url);
 const fullSeasons = 2;
-const seasonRounds = seasonDates(seasonRules2027, 1).finalRound;
+const seasonRounds = seasonDates(compactSeasonRules, 1).finalRound;
 const targetP95Ms = 1_500;
 
 function percentile(sorted: number[], percent: number) {
@@ -22,7 +22,7 @@ function percentile(sorted: number[], percent: number) {
 async function run() {
   const user = await database.user.create({ data: { name: "Benchmark RetroFoot", email: `bench-${randomUUID()}@retrofoot.test` } });
   try {
-    const game = await createCareer(database, user.id, { name: "Benchmark", tier: "FREE", idempotencyKey: randomUUID() }, () => 0);
+    const game = await createCareer(database, user.id, { name: "Benchmark", tier: "FREE", idempotencyKey: randomUUID() }, () => 0, compactCatalogVersion);
     const timings: number[] = [];
     for (let index = 0; index < fullSeasons * seasonRounds; index += 1) {
       const start = performance.now();
@@ -39,8 +39,8 @@ async function run() {
     assert.equal(active.currentRound, 0);
     const divisions = await database.competition.findMany({ where: { seasonId: active.id, division: { not: null } }, include: { entries: true } });
     const clubs = divisions.flatMap(({ entries }) => entries.map(({ clubId }) => clubId));
-    assert.deepEqual(divisions.map(({ entries }) => entries.length).sort((a, b) => a - b), [20, 20, 20, 64]);
-    assert.equal(new Set(clubs).size, 124);
+    assert.deepEqual(divisions.map(({ entries }) => entries.length).sort((a, b) => a - b), [20, 20, 20, 20]);
+    assert.equal(new Set(clubs).size, 80);
     const squads = await database.player.groupBy({
       by: ["clubId"], where: { gameId: game.id, clubId: { in: clubs }, departureYear: null }, _count: true,
     });
@@ -52,9 +52,9 @@ async function run() {
     assert.ok(accounts.every(({ id, budgetCents }) => budgetCents >= 0n && totals.get(id) === budgetCents));
     const matches = await database.fixture.count({ where: { gameId: game.id, status: "PLAYED" } });
     const entries = ledger.reduce((total, row) => total + row._count, 0);
-    assert.equal(matches, 1_564 * fullSeasons);
+    assert.equal(matches, 1_434 * fullSeasons);
     assert.ok(entries < 12_000 * fullSeasons);
-    assert.ok(accounts.length <= 128);
+    assert.ok(accounts.length <= 84);
 
     timings.sort((a, b) => a - b);
     console.log(JSON.stringify({

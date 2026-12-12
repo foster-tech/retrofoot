@@ -1,4 +1,4 @@
-import { seasonRules2027 } from "@/domain/catalog";
+import { rulesForCatalog } from "@/domain/catalog";
 import type { KnockoutDecision } from "@/domain/competitions/knockout";
 import type { LeagueOutcome } from "@/domain/competitions/pyramid";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -21,7 +21,7 @@ export async function getCompetitionOverview(
   const game = await database.game.findFirst({
     where: { id: gameId, userId },
     select: {
-      managedClubId: true,
+      managedClubId: true, catalogVersion: true,
       clubs: { select: { id: true, name: true } },
       seasons: { where: { status: { in: ["ACTIVE", "FINISHED"] } }, orderBy: { year: "desc" }, select: { id: true, year: true } },
     },
@@ -31,8 +31,9 @@ export async function getCompetitionOverview(
   const seasons = game.seasons.map(({ year }) => year);
   if (!season) return { seasons, season: null, competition: null } as const;
 
+  const rules = rulesForCatalog(game.catalogVersion);
   const competitions = await database.competition.findMany({
-    where: { seasonId: season.id, rulesVersion: seasonRules2027.version },
+    where: { seasonId: season.id, rulesVersion: rules.version },
     select: { id: true, type: true, division: true, name: true, outcome: true, entries: { where: { clubId: game.managedClubId ?? "" }, select: { clubId: true } } },
     orderBy: [{ type: "asc" }, { division: "asc" }],
   });
@@ -43,7 +44,7 @@ export async function getCompetitionOverview(
   const fixtures = await database.fixture.findMany({
     where: { competitionId: competition.id }, select: { ...phaseFixtureFields, decider: true }, orderBy: [{ round: "asc" }, { tieNumber: "asc" }, { id: "asc" }],
   });
-  const league = competition.division ? seasonRules2027.leagues[competition.division] : undefined;
+  const league = competition.division ? rules.leagues[competition.division] : undefined;
   const phases = [...new Set(fixtures.flatMap((fixture) => fixture.phase === null ? [] : [fixture.phase]))].map((index) => ({
     index, name: league ? phaseNames[league.phases[index].id] : cupNames[index],
   })).sort((a, b) => a.index - b.index);

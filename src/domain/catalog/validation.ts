@@ -1,12 +1,5 @@
 import { DIVISIONS, type CatalogClub, type SeasonRules } from "./types";
 
-const expectedDivisionCounts = {
-  A: 20,
-  B: 20,
-  C: 20,
-  D: 64,
-} as const;
-
 function findDuplicates(values: readonly string[]): string[] {
   const seen = new Set<string>();
   const duplicates = new Set<string>();
@@ -41,8 +34,8 @@ export function validateSeasonDefinition(
   }
 
   for (const division of DIVISIONS) {
-    const divisionClubs = clubs.filter((club) => club.division === division);
-    const expectedCount = expectedDivisionCounts[division];
+    const divisionClubs = clubs.filter((club) => club.division === division && !club.reserve);
+    const expectedCount = rules.leagues[division].participants;
 
     if (divisionClubs.length !== expectedCount) {
       errors.push(
@@ -60,9 +53,6 @@ export function validateSeasonDefinition(
       errors.push(`Division ${division} rankings must be contiguous and unique.`);
     }
 
-    if (rules.leagues[division].participants !== expectedCount) {
-      errors.push(`Division ${division} rules do not match the catalog size.`);
-    }
   }
 
   for (const club of clubs) {
@@ -70,8 +60,12 @@ export function validateSeasonDefinition(
       errors.push(`Club ${club.id} does not match rules year ${rules.year}.`);
     }
 
-    if (club.source !== "RETROFOOT_FICTIONAL") {
-      errors.push(`Club ${club.id} must be marked as fictional.`);
+    if (club.source !== "RETROFOOT_FICTIONAL" && !club.sourceUrl) {
+      errors.push(`Club ${club.id} must identify its source.`);
+    }
+
+    if (club.reserve && (club.division !== "D" || club.ranking <= rules.leagues.D.participants)) {
+      errors.push(`Reserve ${club.id} must rank after the initial Série D clubs.`);
     }
 
     if (!/^[A-Z]{2}$/.test(club.stateCode)) {

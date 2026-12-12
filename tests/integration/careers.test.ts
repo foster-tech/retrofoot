@@ -84,8 +84,8 @@ test("creates and advances an idempotent Free career", async () => {
   ]);
   assert.equal(advance.resultingRound, 1);
   assert.deepEqual(advanceRetry, advance);
-  assert.equal(advance.matches.length, 62);
-  assert.equal(new Set(advance.matches.flatMap(({ homeClub, awayClub }) => [homeClub.id, awayClub.id])).size, 124);
+  assert.equal(advance.matches.length, 40);
+  assert.equal(new Set(advance.matches.flatMap(({ homeClub, awayClub }) => [homeClub.id, awayClub.id])).size, 80);
   const match = advance.matches.find(({ homeClub, awayClub }) => homeClub.id === first.managedClubId || awayClub.id === first.managedClubId);
   assert.ok(match);
   assert.equal(match.competition, "Série D");
@@ -95,7 +95,7 @@ test("creates and advances an idempotent Free career", async () => {
   assert.equal(persisted.simulationVersion, 1);
   assert.equal(persisted.homeScore, match.statistics.home.goals);
   assert.equal(persisted.awayScore, match.statistics.away.goals);
-  assert.equal(await database.fixture.count({ where: { gameId: first.id, status: "PLAYED" } }), 62);
+  assert.equal(await database.fixture.count({ where: { gameId: first.id, status: "PLAYED" } }), 40);
   assert.equal(await database.transferDeal.count({ where: { gameId: first.id, requestKey: "ai:1:1", accepted: true } }), 1);
   assert.equal(await database.clubLedger.count({ where: { gameId: first.id, clubId, sourceKey: "wages:1:1" } }), 1);
   const account = await database.gameClub.findUniqueOrThrow({ where: { id: clubId } });

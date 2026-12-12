@@ -1,8 +1,18 @@
+import type { positionGroup } from "../simulation/lineups";
+
 export const DIVISIONS = ["A", "B", "C", "D"] as const;
 
 export type DivisionCode = (typeof DIVISIONS)[number];
 
-export type CatalogSource = "RETROFOOT_FICTIONAL";
+export type OfficialCatalogSource = "CBF" | "BID" | "CLUBE";
+export type CatalogSource = "RETROFOOT_FICTIONAL" | OfficialCatalogSource;
+
+export interface CatalogPlayerName {
+  readonly name: string;
+  readonly source: OfficialCatalogSource;
+  readonly sourceUrl: string;
+  readonly position?: keyof typeof positionGroup;
+}
 
 export interface CatalogClub {
   readonly id: string;
@@ -15,6 +25,9 @@ export interface CatalogClub {
   readonly ranking: number;
   readonly source: CatalogSource;
   readonly catalogVersion: string;
+  readonly sourceUrl?: string;
+  readonly reserve?: boolean;
+  readonly roster?: readonly CatalogPlayerName[];
 }
 
 export interface LeaguePhaseRules {
