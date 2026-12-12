@@ -1,4 +1,4 @@
-import { seasonRules2027 } from "../../src/domain/catalog";
+import { rulesForCatalog } from "../../src/domain/catalog";
 import { seasonDates } from "../../src/domain/competitions/calendar";
 import { advanceCareerRound } from "../../src/features/careers/service";
 import { createDatabaseClient } from "../../src/infrastructure/database/client";
@@ -11,9 +11,10 @@ const database = createDatabaseClient(url);
 async function prepare() {
   const season = await database.season.findFirstOrThrow({
     where: { gameId, game: { userId }, status: "ACTIVE" },
+    include: { game: { select: { catalogVersion: true } } },
   });
   if (season.calendarStartRound === null) throw new Error("A carreira de teste precisa de um calendário ativo.");
-  const { finalRound } = seasonDates(seasonRules2027, season.calendarStartRound);
+  const { finalRound } = seasonDates(rulesForCatalog(season.game.catalogVersion), season.calendarStartRound);
   for (let round = season.currentRound + 1; round < finalRound; round += 1) {
     await advanceCareerRound(database, userId, gameId, `e2e-season-${round}`, round - 1, season.year);
   }

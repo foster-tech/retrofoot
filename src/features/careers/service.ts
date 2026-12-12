@@ -6,7 +6,7 @@ import {
   SeasonStatus,
   type PrismaClient,
 } from "@/generated/prisma/client";
-import { buildInitialSquad } from "@/features/squad/initial-squad";
+import { CATALOG_YEAR, newCareerCatalogVersion } from "@/domain/catalog";
 import { ensureSeasonCalendar } from "@/features/competitions/calendar-store";
 import { completeSeasonRound } from "@/features/competitions/progress";
 import { recordFirstClub } from "@/features/management/coach";
@@ -62,6 +62,7 @@ export async function createCareer(
   userId: string,
   input: CreateCareerInput,
   random: () => number = Math.random,
+  catalogVersion = newCareerCatalogVersion(),
 ) {
   return database.$transaction(async (transaction) => {
     const [user] = await transaction.$queryRaw<{ entitlement: Entitlement }[]>`
@@ -80,7 +81,7 @@ export async function createCareer(
     }
 
     const eligible = await transaction.clubSeason.findMany({
-      where: { year: 2027, ...(input.tier === "FREE" ? { division: Division.D } : { clubId: input.clubId }) },
+      where: { year: CATALOG_YEAR, catalogVersion, reserve: false, ...(input.tier === "FREE" ? { division: Division.D } : { clubId: input.clubId }) },
       include: { club: true }, orderBy: { ranking: "asc" },
     });
     const selected = input.tier === "FREE" ? eligible[Math.floor(random() * eligible.length)] : eligible[0];
@@ -92,6 +93,7 @@ export async function createCareer(
         name: input.name,
         tier: input.tier === "FREE" ? CareerTier.FREE : CareerTier.PREMIUM,
         userId,
+        catalogVersion,
       },
     });
     const gameClub = await transaction.gameClub.create({
@@ -103,7 +105,6 @@ export async function createCareer(
         shortName: selected.club.shortName,
       },
     });
-    await transaction.player.createMany({ data: buildInitialSquad(game.id, gameClub.id) });
     const season = await transaction.season.create({
       data: {
         gameId: game.id,
@@ -112,12 +113,13 @@ export async function createCareer(
         year: selected.year,
       },
     });
-    const calendar = await ensureSeasonCalendar(transaction, season);
+    const calendar = await ensureSeasonCalendar(transaction, season, game.catalogVersion);
+    if (calendar.calendarStartRound === null) throw new CareerRuleError("Catálogo da temporada incompleto.", "CLUB_NOT_ELIGIBLE");
     const started = await transaction.game.update({
       where: { id: game.id },
       data: { managedClubId: gameClub.id },
     });
-    await prepareWorldSquads(transaction, calendar);
+    await prepareWorldSquads(transaction, calendar, started);
     await openClubAccounts(transaction, calendar);
     await recordFirstClub(transaction, started, calendar);
     return started;
@@ -154,7 +156,7 @@ export async function advanceCareerRound(
         (expectedYear !== undefined && season.year !== expectedYear)) {
       throw new CareerRuleError("A rodada já foi atualizada.", "ROUND_CHANGED");
     }
-    season = await ensureSeasonCalendar(transaction, season);
+    season = await ensureSeasonCalendar(transaction, season, game.catalogVersion);
     const resultingRound = season.currentRound + 1;
     await recordFirstClub(transaction, game, season);
     await simulateMarket(transaction, game, season, resultingRound);

@@ -189,6 +189,7 @@ model Game {
   tier      CareerTier @default(FREE)
   managedClubId String? @map("managed_club_id")
   creationKey String? @map("creation_key") @db.VarChar(120)
+  catalogVersion String @default("retrofoot-fictional-2027.1") @map("catalog_version") @db.VarChar(40)
   version Int @default(0)
   coachReputation Int @default(25) @map("coach_reputation")
   createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -252,13 +253,15 @@ model ClubSeason {
   ranking        Int
   source         String   @db.VarChar(80)
   catalogVersion String   @map("catalog_version") @db.VarChar(40)
+  sourceUrl      String?  @map("source_url")
+  reserve        Boolean  @default(false)
+  roster         Json?
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
   club           Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
 
-  @@id([clubId, year])
-  @@unique([year, division, ranking])
-  @@index([year, division])
+  @@id([clubId, year, catalogVersion])
+  @@unique([catalogVersion, year, division, ranking])
   @@map("club_seasons")
 }
 

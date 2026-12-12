@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 
-import { seasonRules2027 as rules } from "../../src/domain/catalog";
+import { CATALOG_VERSION, seasonRules2027 as rules } from "../../src/domain/catalog";
 import { seasonDates } from "../../src/domain/competitions/calendar";
 import type { LeagueOutcome } from "../../src/domain/competitions/pyramid";
 import { createCareer } from "../../src/features/careers/service";
@@ -22,7 +22,7 @@ after(async () => {
 
 test("completes the group and knockout phases across two seasons and preserves the relegated club's history", async () => {
   const user = await database.user.create({ data: { email, name: "Competition Test" } });
-  let game = await createCareer(database, user.id, { tier: "FREE", name: "Campeonato", idempotencyKey: "season-flow-1" }, () => 0);
+  let game = await createCareer(database, user.id, { tier: "FREE", name: "Campeonato", idempotencyKey: "season-flow-1" }, () => 0, CATALOG_VERSION);
   const relegated = game.managedClubId;
   assert.ok(relegated);
   const history = new Map<string, unknown>();

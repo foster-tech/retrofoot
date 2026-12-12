@@ -1,5 +1,5 @@
-import { seasonRules2027 as rules } from "@/domain/catalog";
-import { DIVISIONS } from "@/domain/catalog/types";
+import { rulesForCatalog } from "@/domain/catalog";
+import { DIVISIONS, type SeasonRules } from "@/domain/catalog/types";
 import { cupPhaseDates, drawCup, knockout, phaseDates, roundRobin, seasonDates, snakeGroups, type ScheduledMatch } from "@/domain/competitions/calendar";
 import { nextDivisions, type DivisionMembers, type LeagueOutcome } from "@/domain/competitions/pyramid";
 import { defaultSubstitutions } from "@/domain/simulation/match";
@@ -11,7 +11,7 @@ export function persistSchedule(database: Prisma.TransactionClient, gameId: stri
   return database.fixture.createMany({ data: schedule.map((fixture) => ({ ...fixture, gameId, competitionId })) });
 }
 
-async function installCalendar(database: Prisma.TransactionClient, season: Season, members: DivisionMembers) {
+async function installCalendar(database: Prisma.TransactionClient, season: Season, members: DivisionMembers, rules: SeasonRules) {
   const { gameId } = season;
   const calendarStartRound = season.currentRound + 1;
   const dates = seasonDates(rules, calendarStartRound);
@@ -40,7 +40,7 @@ async function installCalendar(database: Prisma.TransactionClient, season: Seaso
     let schedule: ScheduledMatch[];
     if (competition.division) {
       const { phases } = rules.leagues[competition.division];
-      const groups = snakeGroups(members[competition.division], "groups" in phases[0] ? phases[0].groups : 1);
+      const groups = snakeGroups(members[competition.division], phases[0].groups ?? 1);
       schedule = roundRobin(groups, phaseDates(phases, dates.league)[0], 0, phases[0].legs);
     } else {
       const bracket = drawCup(cupSeeds, `${gameId}:${season.sequence}:cup`);
@@ -51,12 +51,13 @@ async function installCalendar(database: Prisma.TransactionClient, season: Seaso
   return database.season.update({ where: { id: season.id }, data: { calendarStartRound } });
 }
 
-export async function ensureSeasonCalendar(database: Prisma.TransactionClient, season: Season) {
+export async function ensureSeasonCalendar(database: Prisma.TransactionClient, season: Season, catalogVersion: string) {
   if (season.calendarStartRound !== null || await database.competition.count({
     where: { seasonId: season.id, rulesVersion: { not: friendlyRulesVersion } },
   })) return season;
+  const rules = rulesForCatalog(catalogVersion);
   const catalog = await database.clubSeason.findMany({
-    where: { year: season.year }, include: { club: true }, orderBy: { ranking: "asc" },
+    where: { year: season.year, catalogVersion, reserve: false }, include: { club: true }, orderBy: { ranking: "asc" },
   });
   if (DIVISIONS.some((division) => catalog.filter((entry) => entry.division === division).length !== rules.leagues[division].participants)) {
     return season;
@@ -75,7 +76,7 @@ export async function ensureSeasonCalendar(database: Prisma.TransactionClient, s
     if (!clubId) throw new Error("Catalog club missing from career");
     members[entry.division].push(clubId);
   }
-  return installCalendar(database, season, members);
+  return installCalendar(database, season, members, rules);
 }
 
 const regionalCandidates = [
@@ -91,6 +92,7 @@ export async function startNextSeason(
   season: Season,
   outcomes: Record<keyof DivisionMembers, LeagueOutcome>,
 ) {
+  const rules = rulesForCatalog(game.catalogVersion);
   const activeClubs = DIVISIONS.flatMap((division) => outcomes[division].ranking);
   const count = rules.leagues.D.relegationSlots;
   const eligible = await database.gameClub.findMany({
@@ -98,15 +100,27 @@ export async function startNextSeason(
     select: { id: true }, orderBy: [{ name: "asc" }, { id: "asc" }], take: count,
   });
   const entrants = eligible.map(({ id }) => id);
-  for (const [slug, name, shortName] of regionalCandidates) {
-    if (entrants.length >= count) break;
-    await database.club.createMany({ data: { slug, name, shortName }, skipDuplicates: true });
-    const club = await database.club.findUniqueOrThrow({ where: { slug }, select: { id: true } });
-    const choice = await database.gameClub.upsert({
-      where: { gameId_clubId: { gameId: game.id, clubId: club.id } }, update: {},
-      create: { gameId: game.id, clubId: club.id, name, shortName, currentDivision: "D" },
+  if (entrants.length < count) {
+    const reserves = await database.clubSeason.findMany({
+      where: { year: rules.year, catalogVersion: game.catalogVersion, reserve: true },
+      select: { club: { select: { id: true, name: true, shortName: true } } },
+      orderBy: { ranking: "asc" },
     });
-    if (!activeClubs.includes(choice.id) && !entrants.includes(choice.id)) entrants.push(choice.id);
+    const candidates = reserves.map(({ club }) => club);
+    if (!candidates.length) {
+      for (const [slug, name, shortName] of regionalCandidates) {
+        await database.club.createMany({ data: { slug, name, shortName }, skipDuplicates: true });
+        candidates.push(await database.club.findUniqueOrThrow({ where: { slug }, select: { id: true, name: true, shortName: true } }));
+      }
+    }
+    for (const club of candidates) {
+      if (entrants.length >= count) break;
+      const choice = await database.gameClub.upsert({
+        where: { gameId_clubId: { gameId: game.id, clubId: club.id } }, update: {},
+        create: { gameId: game.id, clubId: club.id, name: club.name, shortName: club.shortName, currentDivision: "D" },
+      });
+      if (!activeClubs.includes(choice.id) && !entrants.includes(choice.id)) entrants.push(choice.id);
+    }
   }
   const nextMembers = nextDivisions(rules, outcomes, entrants);
   for (const division of DIVISIONS) {
@@ -120,5 +134,5 @@ export async function startNextSeason(
   const next = await database.season.create({
     data: { gameId: game.id, year: season.year + 1, sequence: season.sequence + 1, status: "ACTIVE" },
   });
-  return { season: await installCalendar(database, next, nextMembers), managedClubId };
+  return { season: await installCalendar(database, next, nextMembers, rules), managedClubId };
 }

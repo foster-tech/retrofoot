@@ -1,4 +1,4 @@
-import { seasonRules2027 as rules } from "@/domain/catalog";
+import { isReferenceCatalog, rulesForCatalog } from "@/domain/catalog";
 import type { LeagueRules } from "@/domain/catalog/types";
 import { cupPhaseDates, knockout, phaseDates, roundRobin, seasonDates, snakeGroups } from "@/domain/competitions/calendar";
 import { decideKnockout } from "@/domain/competitions/knockout";
@@ -7,7 +7,7 @@ import { orderStandings, standings, type PlayedScore, type Standing } from "@/do
 import type { Competition, Game, Prisma, Season } from "@/generated/prisma/client";
 import { assessCoach } from "@/features/management/coach";
 import { openClubAccounts, postLedger } from "@/features/management/finances";
-import { renewSeasonSquads } from "@/features/squad/season-roster";
+import { prepareWorldSquads, renewSeasonSquads } from "@/features/squad/season-roster";
 
 import { persistSchedule, startNextSeason } from "./calendar-store";
 
@@ -79,6 +79,7 @@ async function finishKnockout(
 export async function completeSeasonRound(database: Prisma.TransactionClient, game: Game, season: Season, round: number) {
   const current = { activeYear: season.year, activeRound: round, managedClubId: game.managedClubId };
   if (season.calendarStartRound === null) return current;
+  const rules = rulesForCatalog(game.catalogVersion);
   const dates = seasonDates(rules, season.calendarStartRound);
   const phaseEnds = [
     ...Object.values(rules.leagues).flatMap((league) => phaseDates(league.phases, dates.league)),
@@ -159,6 +160,8 @@ export async function completeSeasonRound(database: Prisma.TransactionClient, ga
     throw new Error("Cannot finish a season with unfinished competitions");
   }
   const next = await startNextSeason(database, game, season, leagues);
+  const updatedGame = { ...game, managedClubId: next.managedClubId };
+  if (isReferenceCatalog(game.catalogVersion)) await prepareWorldSquads(database, next.season, updatedGame);
   await renewSeasonSquads(database, game, next.season);
   await openClubAccounts(database, next.season);
   const managedClubId = await assessCoach(database, game, season, next.season, leagues, next.managedClubId);
