@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { matchMinutes, type MatchEvent } from "@/domain/simulation/match";
-import { matchesForManagedCompetition, pauseAtMinute, scoreAt } from "@/features/careers/round-playback";
+import { latestEventAt, matchesForManagedCompetition, pauseAtMinute, scoreAt } from "@/features/careers/round-playback";
 import type { PlayedMatch, RoundView } from "@/features/careers/round-types";
+import { SquadScreen } from "@/features/squad/components/squad-screen";
 
 import styles from "./round-screen.module.css";
 import shell from "./career-shell.module.css";
@@ -47,11 +47,12 @@ export function RoundScreen({ gameId }: { gameId: string }) {
   const [reload, setReload] = useState(0);
   const [minute, setMinute] = useState(matchMinutes);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(1);
+  const [speed, setSpeed] = useState(0.5);
   const [pauseMessage, setPauseMessage] = useState("");
-  const [halftime, setHalftime] = useState(false);
+  const [lineupOpen, setLineupOpen] = useState(false);
   const retryKey = useRef<string | undefined>(undefined);
   const handledPauses = useRef(new Set<string>());
+  const lineupDialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -83,17 +84,30 @@ export function RoundScreen({ gameId }: { gameId: string }) {
     handledPauses.current.add(reason.key);
     setSelectedMatch(managedMatch.id);
     setPauseMessage(reason.message);
-    setHalftime(reason.halftime);
     setPlaying(false);
   }, [managedMatch, minute, playing, round]);
 
   function startReplay() {
     handledPauses.current.clear();
     setPauseMessage("");
-    setHalftime(false);
     setSelectedMatch(managedMatch?.id ?? divisionMatches[0]?.id ?? "");
     setMinute(0);
     setPlaying(true);
+  }
+
+  function openLineup() {
+    setPlaying(false);
+    setLineupOpen(true);
+    if (lineupDialog.current && !lineupDialog.current.open) lineupDialog.current.showModal();
+  }
+
+  function closeLineup() {
+    lineupDialog.current?.close();
+  }
+
+  function lineupSaved() {
+    setPauseMessage("Alterações salvas. A rodada continua pausada para você conferir o jogo.");
+    closeLineup();
   }
 
   async function advance(narrated: boolean) {
@@ -125,7 +139,6 @@ export function RoundScreen({ gameId }: { gameId: string }) {
       setRound(saved);
       setSelectedMatch("");
       setPauseMessage("");
-      setHalftime(false);
       const replay = narrated && saved.matches.length > 0;
       setMinute(replay ? 0 : matchMinutes);
       setPlaying(replay);
@@ -165,12 +178,14 @@ export function RoundScreen({ gameId }: { gameId: string }) {
           <div className={styles.playbackControls}>
             {minute < matchMinutes ? (
               <>
-                <button onClick={() => { setPauseMessage(""); setHalftime(false); setPlaying((value) => !value); }} type="button">{playing ? "Pausar rodada" : "Continuar rodada"}</button>
-                <button onClick={() => { setMinute(matchMinutes); setPlaying(false); setPauseMessage(""); setHalftime(false); }} type="button">Ver placar final</button>
+                <button onClick={() => { setPauseMessage(""); setPlaying((value) => !value); }} type="button">{playing ? "Pausar rodada" : "Continuar rodada"}</button>
+                <button onClick={openLineup} type="button">Ajustar time</button>
+                <button onClick={() => { setMinute(matchMinutes); setPlaying(false); setPauseMessage(""); }} type="button">Ver placar final</button>
               </>
             ) : <button onClick={startReplay} type="button">Rever narração</button>}
             <label className={styles.field}>Velocidade
               <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>
+                <option value={0.25}>0,25× · lento</option><option value={0.5}>0,5×</option>
                 <option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option>
               </select>
             </label>
@@ -179,30 +194,9 @@ export function RoundScreen({ gameId }: { gameId: string }) {
           {pauseMessage && (
             <div className={styles.pauseNotice} role="status">
               <div><strong>Jogo pausado</strong><span>{pauseMessage}</span></div>
-              {halftime && <Link className={shell.button} href={`/carreiras/${gameId}/elenco`} rel="noopener noreferrer" target="_blank">Ajustar time para o 2º tempo</Link>}
+              <button className={shell.button} onClick={openLineup} type="button">Fazer substituições</button>
             </div>
           )}
-
-          <div className={styles.matchGrid} aria-label={`Partidas de ${match.competition}`}>
-            {divisionMatches.map((entry) => {
-              const managed = includesManagedClub(entry, round.managedClubId);
-              const selected = entry.id === match.id;
-              return (
-                <button
-                  aria-pressed={selected}
-                  className={`${styles.matchRow} ${managed ? styles.managedMatch : ""}`}
-                  key={entry.id}
-                  onClick={() => setSelectedMatch(entry.id)}
-                  type="button"
-                >
-                  <span className={styles.homeTeam}>{entry.homeClub.name}</span>
-                  <strong>{scoreAt(entry, minute, "home")}<span>–</span>{scoreAt(entry, minute, "away")}</strong>
-                  <span className={styles.awayTeam}>{entry.awayClub.name}</span>
-                  {managed && <small>Seu jogo</small>}
-                </button>
-              );
-            })}
-          </div>
 
           <article className={styles.details} aria-label={`Detalhes de ${match.homeClub.name} contra ${match.awayClub.name}`}>
             <div className={styles.detailHeader}>
@@ -232,8 +226,46 @@ export function RoundScreen({ gameId }: { gameId: string }) {
               </ol>
             ) : <p className={styles.status}>{minute < matchMinutes ? "Aguardando o primeiro lance." : "Partida sem lances registrados."}</p>}
           </article>
+
+          <div className={styles.matchGrid} aria-label={`Partidas de ${match.competition}`}>
+            {divisionMatches.map((entry) => {
+              const managed = includesManagedClub(entry, round.managedClubId);
+              const selected = entry.id === match.id;
+              const latest = latestEventAt(entry, minute);
+              return (
+                <button
+                  aria-pressed={selected}
+                  className={`${styles.matchRow} ${managed ? styles.managedMatch : ""}`}
+                  key={entry.id}
+                  onClick={() => setSelectedMatch(entry.id)}
+                  type="button"
+                >
+                  <span className={styles.matchSummary}>
+                    <span className={styles.homeTeam}>{entry.homeClub.name}</span>
+                    <strong>{scoreAt(entry, minute, "home")}<span>–</span>{scoreAt(entry, minute, "away")}</strong>
+                    <span className={styles.awayTeam}>{entry.awayClub.name}</span>
+                  </span>
+                  <span className={styles.matchUpdate}>
+                    {latest ? <>
+                      <span className={styles.eventIcon} aria-hidden="true">{eventIcon(latest)}</span>
+                      <span><span className={styles.clock}>{latest.minute}′</span> · {eventText(latest)}</span>
+                    </> : <span>{minute === matchMinutes ? "Partida sem lances" : "Aguardando lance"}</span>}
+                  </span>
+                  {managed && <small>Seu jogo</small>}
+                </button>
+              );
+            })}
+          </div>
         </section>
       )}
+      <dialog aria-labelledby="lineup-dialog-title" className={styles.lineupDialog} onClose={() => setLineupOpen(false)} ref={lineupDialog}>
+        <header className={styles.dialogHeader}>
+          <div><p>Partida pausada</p><h2 id="lineup-dialog-title">Ajustes durante o jogo</h2></div>
+          <button aria-label="Fechar ajustes" onClick={closeLineup} type="button">×</button>
+        </header>
+        <p className={styles.dialogHelp}>Troque titulares e reservas ou ajuste a formação e as instruções. Ao fechar, a rodada permanece pausada.</p>
+        {lineupOpen && <SquadScreen compact gameId={gameId} onSaved={lineupSaved} />}
+      </dialog>
     </div>
   );
 }
