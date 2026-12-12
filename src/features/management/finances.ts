@@ -1,4 +1,4 @@
-import { payWages, startingBudgets } from "@/domain/management/rules";
+import { matchdayGate, payWages, startingBudgets } from "@/domain/management/rules";
 import type { LedgerKind, Prisma, Season } from "@/generated/prisma/client";
 
 import { participatingClubIds } from "./context";
@@ -54,15 +54,32 @@ export async function settleRoundFinances(database: Prisma.TransactionClient, se
   await openClubAccounts(database, season);
   const fixtures = await database.fixture.findMany({
     where: { gameId: season.gameId, id: { in: fixtureIds }, status: "PLAYED" },
-    select: { id: true, homeClubId: true, awayClubId: true, homeScore: true, awayScore: true, homeClub: { select: { currentDivision: true } } },
+    select: {
+      id: true, homeClubId: true, awayClubId: true, homeScore: true, awayScore: true,
+      homeClub: { select: { reputation: true, stadiumCapacity: true } },
+      awayClub: { select: { reputation: true } },
+    },
   });
-  await postLedger(database, season, round, fixtures.flatMap((fixture): Entry[] => {
-    const gate = startingBudgets[fixture.homeClub.currentDivision] / 60n;
-    const entries: Entry[] = [{ clubId: fixture.homeClubId, sourceKey: `gate:${fixture.id}`, kind: "GATE", amountCents: gate }];
+  const gates = fixtures.map((fixture) => ({
+    fixture,
+    ...matchdayGate(fixture.homeClub.stadiumCapacity, fixture.homeClub.reputation, fixture.awayClub.reputation),
+  }));
+  if (gates.length) {
+    const gateUpdates = gates.map(({ fixture, attendance, revenueCents }) => ({
+      id: fixture.id, attendance, gate_revenue_cents: revenueCents.toString(),
+    }));
+    await database.$executeRaw`
+      UPDATE fixtures AS f SET attendance = r.attendance, gate_revenue_cents = r.gate_revenue_cents
+      FROM jsonb_to_recordset(${JSON.stringify(gateUpdates)}::jsonb) AS r(id text, attendance int, gate_revenue_cents bigint)
+      WHERE f.id = r.id AND f.game_id = ${season.gameId}
+    `;
+  }
+  await postLedger(database, season, round, gates.flatMap(({ fixture, revenueCents }): Entry[] => {
+    const entries: Entry[] = [{ clubId: fixture.homeClubId, sourceKey: `gate:${fixture.id}`, kind: "GATE", amountCents: revenueCents }];
     if (fixture.homeScore !== null && fixture.awayScore !== null && fixture.homeScore !== fixture.awayScore) {
       entries.push({
         clubId: fixture.homeScore > fixture.awayScore ? fixture.homeClubId : fixture.awayClubId,
-        sourceKey: `win:${fixture.id}`, kind: "PRIZE", amountCents: gate / 2n,
+        sourceKey: `win:${fixture.id}`, kind: "PRIZE", amountCents: revenueCents / 2n,
       });
     }
     return entries;

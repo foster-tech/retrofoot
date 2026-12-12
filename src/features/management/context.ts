@@ -2,7 +2,7 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { lockCareer } from "@/infrastructure/database/game-repository";
 
 export class ManagementError extends Error {
-  constructor(readonly code: "unavailable" | "window" | "budget" | "squad" | "invalid" | "stale") {
+  constructor(readonly code: "unavailable" | "window" | "budget" | "squad" | "invalid" | "stale" | "stadiumBudget" | "stadiumLimit") {
     super(code);
   }
 }

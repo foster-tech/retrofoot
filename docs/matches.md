@@ -11,7 +11,9 @@ clube comandado. O jogo do treinador fica destacado e qualquer placar abre os
 detalhes da partida. Os eventos aparecem do mais recente para o mais antigo, com
 identificação visual para gols, cartões e lesões. Os detalhes da partida
 selecionada ficam antes da lista; cada linha da rodada mantém à direita o último
-lance ocorrido naquele jogo.
+lance ocorrido naquele jogo. O relógio da rodada fica centralizado e destacado.
+Os detalhes também informam os ingressos vendidos e a receita de bilheteria
+registrada para o clube mandante.
 
 A reprodução pausa e abre automaticamente o jogo do treinador no intervalo, em
 pênaltis, expulsões e lesões do próprio time. O editor de escalação e tática abre

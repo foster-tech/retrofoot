@@ -10,6 +10,8 @@ function match(id: string, competition: string, home: string, away: string, even
     competition,
     homeClub: { id: home, name: home },
     awayClub: { id: away, name: away },
+    attendance: 7_200,
+    gateRevenueCents: "21600000",
     events,
     statistics: {
       home: { goals: 0, shots: 0, onTarget: 0, substitutions: 0 },

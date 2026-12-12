@@ -2,6 +2,7 @@ import { rulesForCatalog } from "@/domain/catalog";
 import { DIVISIONS, type SeasonRules } from "@/domain/catalog/types";
 import { cupPhaseDates, drawCup, knockout, phaseDates, roundRobin, seasonDates, snakeGroups, type ScheduledMatch } from "@/domain/competitions/calendar";
 import { nextDivisions, type DivisionMembers, type LeagueOutcome } from "@/domain/competitions/pyramid";
+import { initialStadiumCapacity } from "@/domain/management/rules";
 import { defaultSubstitutions } from "@/domain/simulation/match";
 import type { Game, Prisma, Season } from "@/generated/prisma/client";
 
@@ -65,6 +66,7 @@ export async function ensureSeasonCalendar(database: Prisma.TransactionClient, s
   await database.gameClub.createMany({
     data: catalog.map(({ club, division }) => ({
       gameId: season.gameId, clubId: club.id, name: club.name, shortName: club.shortName, currentDivision: division,
+      stadiumCapacity: initialStadiumCapacity[division],
     })),
     skipDuplicates: true,
   });
@@ -117,7 +119,10 @@ export async function startNextSeason(
       if (entrants.length >= count) break;
       const choice = await database.gameClub.upsert({
         where: { gameId_clubId: { gameId: game.id, clubId: club.id } }, update: {},
-        create: { gameId: game.id, clubId: club.id, name: club.name, shortName: club.shortName, currentDivision: "D" },
+        create: {
+          gameId: game.id, clubId: club.id, name: club.name, shortName: club.shortName, currentDivision: "D",
+          stadiumCapacity: initialStadiumCapacity.D,
+        },
       });
       if (!activeClubs.includes(choice.id) && !entrants.includes(choice.id)) entrants.push(choice.id);
     }
