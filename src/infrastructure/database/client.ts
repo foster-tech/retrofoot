@@ -17,7 +17,7 @@ export function getDatabaseClient(): PrismaClient {
     return globalForDatabase.retrofootDatabase;
   }
 
-  const connectionString = process.env.DATABASE_URL;
+  const connectionString = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL;
 
   if (!connectionString) {
     throw new Error("DATABASE_URL must be configured before accessing the database.");
