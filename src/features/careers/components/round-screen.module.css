@@ -4,6 +4,8 @@
 .topControls button, .playbackControls button { color: var(--foreground); background: var(--background); cursor: pointer; }
 .topControls button:first-child { background: var(--accent); color: var(--background); font-weight: 800; }
 .topControls button:disabled { opacity: .6; cursor: wait; }
+.playbackControls .continueButton, .penaltyChoice .continueButton { color: var(--background); background: var(--accent); border-color: var(--accent); font-weight: 900; box-shadow: 0 0 0 2px #bdf66826; }
+.playbackControls button:disabled, .penaltyChoice button:disabled { opacity: .6; cursor: wait; }
 .field { display: flex; align-items: center; gap: .45rem; color: var(--muted); }
 .field select { color: var(--foreground); background: var(--background); }
 .matchday { min-width: 0; display: grid; gap: 1rem; }
@@ -17,6 +19,9 @@
 .pauseNotice div { display: grid; gap: .15rem; }
 .pauseNotice strong { color: var(--accent); font-family: var(--font-mono); }
 .pauseNotice span { color: var(--muted); }
+.penaltyChoice { display: flex; flex-wrap: wrap; align-items: end; justify-content: end; gap: .55rem; }
+.penaltyChoice label { display: grid; gap: .25rem; color: var(--foreground); font-size: .78rem; }
+.penaltyChoice select, .penaltyChoice button { min-height: 44px; padding: .5rem .65rem; color: var(--foreground); background: var(--background); border: 1px solid var(--line); border-radius: 4px; }
 .matchGrid { max-height: 30rem; overflow: auto; display: grid; border: 1px solid var(--line); background: #0d1710; }
 .matchRow { position: relative; min-width: 0; min-height: 58px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(12rem, .85fr); align-items: stretch; gap: .75rem; padding: .55rem .7rem; color: var(--foreground); background: transparent; border: 0; border-bottom: 1px solid #304535; cursor: pointer; text-align: left; }
 .matchRow:last-child { border-bottom: 0; }
@@ -52,11 +57,25 @@
 .dialogHeader h2 { font-size: 1.25rem; }
 .dialogHeader button { width: 44px; height: 44px; color: var(--foreground); background: var(--background); border: 1px solid var(--line); border-radius: 4px; font-size: 1.5rem; cursor: pointer; }
 .dialogHelp { margin: .75rem 0 1rem; color: var(--muted); }
+.liveEditor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.editorSummary, .injuryWarning, .editorFeedback { grid-column: 1 / -1; }
+.editorSummary { color: var(--accent); font: 700 .82rem/1.2 var(--font-mono); }
+.injuryWarning { padding: .65rem; color: #fff2d2; background: #4a2c19; border: 1px solid #af7041; }
+.editorForm { display: grid; align-content: start; gap: .7rem; padding: .85rem; background: var(--background); border: 1px solid var(--line); }
+.editorForm h3 { color: var(--accent); font-family: var(--font-mono); }
+.editorForm label { display: grid; gap: .3rem; color: var(--muted); font-size: .8rem; }
+.editorForm select, .editorForm button { min-height: 44px; padding: .55rem .65rem; color: var(--foreground); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+.editorForm button { color: var(--background); background: var(--accent); border-color: var(--accent); font-weight: 800; cursor: pointer; }
+.editorForm button:disabled { opacity: .55; cursor: not-allowed; }
+.editorForm input { accent-color: var(--accent); }
+.editorFeedback { color: var(--accent); }
 
 @media (max-width: 600px) {
   .roundHeader { grid-template-columns: minmax(0, 1fr); align-items: start; }
   .matchClock { grid-column: 1; grid-row: 2; }
   .pauseNotice { align-items: stretch; flex-direction: column; }
+  .penaltyChoice { align-items: stretch; justify-content: stretch; }
+  .penaltyChoice label { flex: 1 1 100%; }
   .matchRow { grid-template-columns: minmax(0, 1fr); gap: .35rem; padding: .65rem .5rem; font-size: .82rem; }
   .matchSummary { grid-template-columns: minmax(0, 1fr) 3.25rem minmax(0, 1fr); }
   .matchUpdate { padding: .4rem 0 0; border-top: 1px solid var(--line); border-left: 0; }
@@ -64,4 +83,5 @@
   .details { padding: .75rem; }
   .detailHeader > div { gap: .4rem; font-size: .82rem; }
   .lineupDialog { width: 96vw; max-height: 94svh; padding: .75rem; }
+  .liveEditor { grid-template-columns: minmax(0, 1fr); }
 }

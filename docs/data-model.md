@@ -10,7 +10,7 @@ O seed contém somente nomes e dados fictícios para desenvolvimento e testes; n
 
 - `User`: proprietário das carreiras e estado de entitlement;
 - `Session`, `Account` e `Verification`: autenticação, sessão e recuperação;
-- `Game`: save, clube administrado, versão e raiz de isolamento do usuário;
+- `Game`: save, clube administrado, versão, raiz de isolamento do usuário e estado temporário `liveRound` de uma partida narrada;
 - `GameCommand`: chave de idempotência, rodada resultante e IDs das partidas simuladas;
 - `BillingEvent`: idempotência dos webhooks de cobrança;
 - `Club`: identidade do catálogo importado;

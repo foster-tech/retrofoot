@@ -1,16 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { matchMinutes, type MatchEvent } from "@/domain/simulation/match";
-import { latestEventAt, matchesForManagedCompetition, pauseAtMinute, scoreAt } from "@/features/careers/round-playback";
+import { latestEventAt, matchesForManagedCompetition, scoreAt } from "@/features/careers/round-playback";
 import type { PlayedMatch, RoundView } from "@/features/careers/round-types";
 import { formatGameMoney } from "@/features/management/presentation";
-import { SquadScreen } from "@/features/squad/components/squad-screen";
 
+import { LiveMatchControls, PenaltyChoice, type LiveUiAction } from "./live-match-controls";
 import styles from "./round-screen.module.css";
 import shell from "./career-shell.module.css";
+
+type LiveRequestAction = LiveUiAction |
+  { action: "TICK"; expectedMinute: number; minutes: number } |
+  { action: "RESUME"; expectedMinute: number };
 
 function eventText(event: MatchEvent) {
   switch (event.type) {
@@ -38,12 +42,18 @@ function includesManagedClub(match: PlayedMatch, managedClubId: string | null) {
   return match.homeClub.id === managedClubId || match.awayClub.id === managedClubId;
 }
 
+function pauseTitle(kind: NonNullable<NonNullable<RoundView["live"]>["pause"]>["kind"]) {
+  return { HALFTIME: "Intervalo", INJURY: "Lesão", RED_CARD: "Expulsão", PENALTY: "Pênalti" }[kind];
+}
+
 export function RoundScreen({ gameId }: { gameId: string }) {
   const endpoint = `/api/careers/${gameId}/advance`;
+  const liveEndpoint = `/api/careers/${gameId}/live`;
   const router = useRouter();
   const [round, setRound] = useState<RoundView>();
   const [selectedMatch, setSelectedMatch] = useState("");
   const [busy, setBusy] = useState(false);
+  const [liveBusy, setLiveBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [reload, setReload] = useState(0);
   const [minute, setMinute] = useState(matchMinutes);
@@ -52,44 +62,89 @@ export function RoundScreen({ gameId }: { gameId: string }) {
   const [pauseMessage, setPauseMessage] = useState("");
   const [lineupOpen, setLineupOpen] = useState(false);
   const retryKey = useRef<string | undefined>(undefined);
-  const handledPauses = useRef(new Set<string>());
+  const liveRequest = useRef(false);
   const lineupDialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     void fetch(endpoint, { signal: controller.signal }).then(async (response) => {
       if (!response.ok) throw new Error("A rodada está indisponível.");
-      setRound(await response.json() as RoundView);
+      const saved = await response.json() as RoundView;
+      setRound(saved);
+      setMinute(saved.live?.minute ?? matchMinutes);
+      setSelectedMatch(saved.live?.managedFixtureId ?? "");
+      setPlaying(false);
+      setPauseMessage(saved.live && !saved.live.pause && saved.live.minute > 0 ? "Partida recuperada e pausada." : "");
     }).catch(() => {
       if (!controller.signal.aborted) setMessage("Não foi possível carregar a rodada.");
     });
     return () => controller.abort();
   }, [endpoint, reload]);
 
-  const active = playing && minute < matchMinutes;
+  const replaying = playing && !round?.live && minute < matchMinutes;
   useEffect(() => {
-    if (!active) return;
+    if (!replaying) return;
     const timer = window.setInterval(() => setMinute((value) => Math.min(matchMinutes, value + 1)), 200 / speed);
     return () => window.clearInterval(timer);
-  }, [active, speed]);
+  }, [replaying, speed]);
+
+  const performLiveAction = useCallback(async (action: LiveRequestAction, continueAfter = false) => {
+    if (liveRequest.current) return false;
+    liveRequest.current = true;
+    setLiveBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch(liveEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(action),
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null) as { message?: string } | null;
+        throw new Error(payload?.message ?? "Não foi possível atualizar a partida.");
+      }
+      const saved = await response.json() as RoundView;
+      setRound(saved);
+      setMinute(saved.live?.minute ?? matchMinutes);
+      if (saved.live?.pause) {
+        setSelectedMatch(saved.live.managedFixtureId);
+        setPauseMessage("");
+        setPlaying(false);
+      } else if (!saved.live) {
+        setPauseMessage("");
+        setPlaying(false);
+        router.refresh();
+      } else if (continueAfter) {
+        setPlaying(true);
+      }
+      return true;
+    } catch (error) {
+      setPlaying(false);
+      setMessage(error instanceof Error ? error.message : "Não foi possível atualizar a partida.");
+      return false;
+    } finally {
+      liveRequest.current = false;
+      setLiveBusy(false);
+    }
+  }, [liveEndpoint, router]);
+
+  useEffect(() => {
+    const live = round?.live;
+    if (!live || !playing || live.pause || live.minute >= matchMinutes || liveRequest.current) return;
+    const minutes = speed <= 0.5 ? 1 : speed === 1 ? 2 : speed === 2 ? 4 : 8;
+    const delay = speed === 0.25 ? 2_400 : speed === 0.5 ? 1_600 : 1_200;
+    const timer = window.setTimeout(() => {
+      void performLiveAction({ action: "TICK", expectedMinute: live.minute, minutes });
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [performLiveAction, playing, round?.live, speed]);
 
   const divisionMatches = round ? matchesForManagedCompetition(round.matches, round.managedClubId) : [];
   const managedMatch = divisionMatches.find((entry) => includesManagedClub(entry, round?.managedClubId ?? null));
   const match = divisionMatches.find((entry) => entry.id === selectedMatch) ?? managedMatch ?? divisionMatches[0];
   const events = match?.events.filter((event) => event.minute <= minute).toReversed() ?? [];
 
-  useEffect(() => {
-    if (!playing || !managedMatch || !round) return;
-    const reason = pauseAtMinute(managedMatch, round.managedClubId, minute);
-    if (!reason || handledPauses.current.has(reason.key)) return;
-    handledPauses.current.add(reason.key);
-    setSelectedMatch(managedMatch.id);
-    setPauseMessage(reason.message);
-    setPlaying(false);
-  }, [managedMatch, minute, playing, round]);
-
   function startReplay() {
-    handledPauses.current.clear();
     setPauseMessage("");
     setSelectedMatch(managedMatch?.id ?? divisionMatches[0]?.id ?? "");
     setMinute(0);
@@ -97,6 +152,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
   }
 
   function openLineup() {
+    if (!round?.live) return;
     setPlaying(false);
     setLineupOpen(true);
     if (lineupDialog.current && !lineupDialog.current.open) lineupDialog.current.showModal();
@@ -106,9 +162,15 @@ export function RoundScreen({ gameId }: { gameId: string }) {
     lineupDialog.current?.close();
   }
 
-  function lineupSaved() {
-    setPauseMessage("Alterações salvas. A rodada continua pausada para você conferir o jogo.");
-    closeLineup();
+  async function continueLive() {
+    const live = round?.live;
+    if (!live || live.pause?.kind === "PENALTY") return;
+    setPauseMessage("");
+    if (live.pause) {
+      await performLiveAction({ action: "RESUME", expectedMinute: live.minute }, true);
+    } else {
+      setPlaying(true);
+    }
   }
 
   async function advance(narrated: boolean) {
@@ -120,51 +182,57 @@ export function RoundScreen({ gameId }: { gameId: string }) {
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idempotencyKey: retryKey.current, expectedRound: round.activeRound, expectedYear: round.activeYear }),
+        body: JSON.stringify({
+          idempotencyKey: retryKey.current, expectedRound: round.activeRound,
+          expectedYear: round.activeYear, mode: narrated ? "LIVE" : "QUICK",
+        }),
       });
       if (response.status === 409) {
         const latest = await fetch(endpoint);
         if (!latest.ok) throw new Error();
-        setRound(await latest.json() as RoundView);
+        const saved = await latest.json() as RoundView;
+        setRound(saved);
+        setMinute(saved.live?.minute ?? matchMinutes);
+        setSelectedMatch(saved.live?.managedFixtureId ?? "");
         retryKey.current = undefined;
-        setMinute(matchMinutes);
         setPlaying(false);
-        setMessage("A rodada já foi jogada em outra aba. O resultado foi atualizado.");
+        setMessage(saved.live ? "A partida em andamento foi recuperada." : "A rodada já foi jogada em outra aba. O resultado foi atualizado.");
         router.refresh();
         return;
       }
       if (!response.ok) throw new Error();
       const saved = await response.json() as RoundView;
       retryKey.current = undefined;
-      handledPauses.current.clear();
       setRound(saved);
-      setSelectedMatch("");
+      setSelectedMatch(saved.live?.managedFixtureId ?? "");
       setPauseMessage("");
-      const replay = narrated && saved.matches.length > 0;
-      setMinute(replay ? 0 : matchMinutes);
-      setPlaying(replay);
+      setMinute(saved.live?.minute ?? matchMinutes);
+      setPlaying(Boolean(saved.live && !saved.live.pause));
       router.refresh();
     } catch {
-      setMessage("Não foi possível carregar o resultado. Tente novamente.");
+      setMessage("Não foi possível iniciar a rodada. Tente novamente.");
     } finally {
       setBusy(false);
     }
   }
 
+  const livePause = round?.live?.pause;
+  const visiblePauseMessage = livePause?.message ?? pauseMessage;
+
   return (
-    <div className={styles.screen} aria-busy={busy}>
+    <div className={styles.screen} aria-busy={busy || liveBusy}>
       {message && <p className={styles.status} role="status">{message}</p>}
       {!round && message && <div><button className={shell.button} type="button" onClick={() => { setMessage(""); setReload((value) => value + 1); }}>Tentar novamente</button></div>}
       {!round && !message && <p role="status">Carregando rodada…</p>}
-      {round && (
+      {round && !round.live && minute === matchMinutes && !playing && (
         <div className={styles.topControls}>
-          <button disabled={busy || active} onClick={() => void advance(true)} type="button">
+          <button disabled={busy} onClick={() => void advance(true)} type="button">
             Narrar rodada {round.activeRound + 1} de {round.activeYear}
           </button>
-          <button disabled={busy || active} onClick={() => void advance(false)} type="button">Simular rapidamente</button>
+          <button disabled={busy} onClick={() => void advance(false)} type="button">Simular rapidamente</button>
         </div>
       )}
-      {busy && <p role="status">Salvando a rodada…</p>}
+      {busy && <p role="status">Preparando a rodada…</p>}
       {round && !match && round.resultingRound > 0 && <p>Sem partidas na rodada {round.resultingRound}.</p>}
       {round && match && (
         <section className={styles.matchday} aria-labelledby="match-title">
@@ -173,29 +241,48 @@ export function RoundScreen({ gameId }: { gameId: string }) {
               <p>Resultados ao vivo</p>
               <h2 id="match-title">{round.seasonYear} · Rodada {round.resultingRound} · {match.competition}</h2>
             </div>
-            <span className={`${styles.clock} ${styles.matchClock}`} aria-live="polite">{minute === matchMinutes ? "Fim de jogo · 90′" : minute === 45 && !playing ? "Intervalo · 45′" : `${minute}′`}</span>
+            <span className={`${styles.clock} ${styles.matchClock}`} aria-live="polite">
+              {minute === matchMinutes ? "Fim de jogo · 90′" : livePause?.kind === "HALFTIME" ? "Intervalo · 45′" : `${minute}′`}
+            </span>
           </header>
 
           <div className={styles.playbackControls}>
-            {minute < matchMinutes ? (
+            {round.live ? (
               <>
-                <button onClick={() => { setPauseMessage(""); setPlaying((value) => !value); }} type="button">{playing ? "Pausar rodada" : "Continuar rodada"}</button>
-                <button onClick={openLineup} type="button">Ajustar time</button>
-                <button onClick={() => { setMinute(matchMinutes); setPlaying(false); setPauseMessage(""); }} type="button">Ver placar final</button>
+                {playing ? (
+                  <button disabled={liveBusy} onClick={() => { setPlaying(false); setPauseMessage("Você pausou a partida. Faça ajustes ou continue quando quiser."); }} type="button">Pausar partida</button>
+                ) : livePause?.kind !== "PENALTY" && (
+                  <button className={styles.continueButton} disabled={liveBusy} onClick={() => void continueLive()} type="button">Continuar partida</button>
+                )}
+                <button disabled={liveBusy} onClick={openLineup} type="button">Alterar equipe</button>
+              </>
+            ) : minute < matchMinutes ? (
+              <>
+                <button className={!playing ? styles.continueButton : undefined} onClick={() => setPlaying((value) => !value)} type="button">{playing ? "Pausar replay" : "Continuar replay"}</button>
+                <button onClick={() => { setMinute(matchMinutes); setPlaying(false); }} type="button">Ver placar final</button>
               </>
             ) : <button onClick={startReplay} type="button">Rever narração</button>}
-            <label className={styles.field}>Velocidade
-              <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>
-                <option value={0.25}>0,25× · lento</option><option value={0.5}>0,5×</option>
-                <option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option>
-              </select>
-            </label>
+            {(round.live || minute < matchMinutes) && (
+              <label className={styles.field}>Velocidade
+                <select disabled={liveBusy} value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>
+                  <option value={0.25}>0,25× · bem lento</option><option value={0.5}>0,5× · lento</option>
+                  <option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option>
+                </select>
+              </label>
+            )}
           </div>
 
-          {pauseMessage && (
+          {visiblePauseMessage && (
             <div className={styles.pauseNotice} role="status">
-              <div><strong>Jogo pausado</strong><span>{pauseMessage}</span></div>
-              <button className={shell.button} onClick={openLineup} type="button">Fazer substituições</button>
+              <div>
+                <strong>{livePause ? pauseTitle(livePause.kind) : "Partida pausada"}</strong>
+                <span>{visiblePauseMessage}</span>
+              </div>
+              {livePause?.kind === "PENALTY" && round.live ? (
+                <PenaltyChoice busy={liveBusy} live={round.live} onAction={performLiveAction} />
+              ) : round.live && (
+                <button className={shell.button} disabled={liveBusy} onClick={openLineup} type="button">Fazer ajustes</button>
+              )}
             </div>
           )}
 
@@ -270,8 +357,8 @@ export function RoundScreen({ gameId }: { gameId: string }) {
           <div><p>Partida pausada</p><h2 id="lineup-dialog-title">Ajustes durante o jogo</h2></div>
           <button aria-label="Fechar ajustes" onClick={closeLineup} type="button">×</button>
         </header>
-        <p className={styles.dialogHelp}>Troque titulares e reservas ou ajuste a formação e as instruções. Ao fechar, a rodada permanece pausada.</p>
-        {lineupOpen && <SquadScreen compact gameId={gameId} onSaved={lineupSaved} />}
+        <p className={styles.dialogHelp}>As alterações passam a valer nos próximos lances. Ao fechar, a partida permanece pausada.</p>
+        {lineupOpen && round?.live && <LiveMatchControls busy={liveBusy} live={round.live} onAction={performLiveAction} />}
       </dialog>
     </div>
   );
