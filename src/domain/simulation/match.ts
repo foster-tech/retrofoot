@@ -15,7 +15,7 @@ export type MatchEvent = EventDetails & (
   | { type: "SUBSTITUTION"; replacedPlayerId: string; replacedPlayerName: string }
 );
 
-type TeamStatistics = { goals: number; shots: number; onTarget: number; substitutions: number };
+type TeamStatistics = { goals: number; shots: number; onTarget: number; substitutions: number; goalkeeperId?: string };
 export type MatchStatistics = Record<Side, TeamStatistics>;
 
 type ActivePlayer = { player: MatchPlayer; enteredAt: number };
@@ -27,7 +27,10 @@ function teamState(lineup: Lineup, side: Side) {
     reserves: [...lineup.reserves],
     booked: new Set<string>(),
     modifiers: tacticalModifiers(lineup.tactic),
-    stats: { goals: 0, shots: 0, onTarget: 0, substitutions: 0 },
+    stats: {
+      goals: 0, shots: 0, onTarget: 0, substitutions: 0,
+      goalkeeperId: lineup.starters.find((player) => player.position === "GOALKEEPER")?.id,
+    },
     side,
   };
 }

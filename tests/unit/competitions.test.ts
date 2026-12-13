@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { seasonRules2027 as rules } from "../../src/domain/catalog";
 import { cupPhaseDates, drawCup, knockout, roundRobin, seasonDates } from "../../src/domain/competitions/calendar";
+import { individualRankings, type AwardFixture } from "../../src/domain/competitions/individual-awards";
 import { decideKnockout } from "../../src/domain/competitions/knockout";
 import { standings } from "../../src/domain/competitions/standings";
 
@@ -57,4 +58,49 @@ test("draws sixty-four cup entrants and yields one champion with the configured 
     assert.equal(new Set(seeds).size, seeds.length);
   }
   assert.equal(seeds.length, 1);
+});
+
+test("ranks scorers and eligible goalkeepers with deterministic tie-breakers", () => {
+  const fixtures: AwardFixture[] = [
+    {
+      homeClubId: "a", awayClubId: "b", homeScore: 2, awayScore: 1, status: "PLAYED",
+      events: [
+        { type: "GOAL", side: "home", playerId: "p2", playerName: "Zeca" },
+        { type: "GOAL", side: "home", playerId: "p1", playerName: "André" },
+        { type: "GOAL", side: "away", playerId: "p3", playerName: "Bruno" },
+      ],
+      statistics: { home: { goalkeeperId: "ga" }, away: { goalkeeperId: "gb" } },
+    },
+    {
+      homeClubId: "a", awayClubId: "c", homeScore: 0, awayScore: 0, status: "PLAYED", events: [],
+      statistics: { home: { goalkeeperId: "ga" }, away: { goalkeeperId: "gc" } },
+    },
+    {
+      homeClubId: "b", awayClubId: "a", homeScore: 0, awayScore: 1, status: "PLAYED",
+      events: [{ type: "GOAL", side: "away", playerId: "p2", playerName: "Zeca" }],
+      statistics: { home: { goalkeeperId: "gb" }, away: { goalkeeperId: "ga" } },
+    },
+  ];
+  const rankings = individualRankings(fixtures, [
+    { id: "ga", name: "Goleiro A", clubId: "a", overall: 70 },
+    { id: "gb", name: "Goleiro B", clubId: "b", overall: 70 },
+    { id: "gc", name: "Goleiro C", clubId: "c", overall: 70 },
+  ]);
+  assert.deepEqual(rankings.scorers.map(({ playerId, goals }) => [playerId, goals]), [["p2", 2], ["p1", 1], ["p3", 1]]);
+  assert.equal(rankings.minimumGoalkeeperAppearances, 2);
+  assert.deepEqual(rankings.goalkeepers.map(({ playerId, appearances, goalsAgainst }) => [playerId, appearances, goalsAgainst]), [
+    ["ga", 3, 1], ["gb", 2, 3],
+  ]);
+});
+
+test("uses the strongest club goalkeeper as fallback for older matches", () => {
+  const rankings = individualRankings([{
+    homeClubId: "a", awayClubId: "b", homeScore: 0, awayScore: 0, status: "PLAYED", events: [],
+    statistics: { home: { goals: 0 }, away: { goals: 0 } },
+  }], [
+    { id: "ga-low", name: "Reserva", clubId: "a", overall: 60 },
+    { id: "ga", name: "Titular", clubId: "a", overall: 80 },
+    { id: "gb", name: "Goleiro B", clubId: "b", overall: 70 },
+  ]);
+  assert.deepEqual(rankings.goalkeepers.map(({ playerId }) => playerId), ["gb", "ga"]);
 });

@@ -34,3 +34,17 @@ regionais. Um clube que sai da Série D espera pelo menos uma temporada para
 retornar. Se o clube do treinador sair da divisão, ele assume o primeiro clube
 que ingressar na Série D. Elencos e resultados das temporadas anteriores continuam
 vinculados ao save.
+
+## Premiações individuais
+
+A aba **Premiações** mostra a artilharia e os goleiros menos vazados da
+competição e temporada selecionadas. Gols são contados pelos eventos salvos das
+partidas. Para os goleiros, a classificação usa a menor média de gols sofridos
+e exige ao menos metade do maior número de jogos disputados por um clube naquela
+competição. Partidas antigas sem o goleiro titular nas estatísticas usam o
+goleiro de maior força do clube como fallback.
+
+O artilheiro e o goleiro menos vazado rendem R$ 500.000 ao clube representado
+quando a competição termina. Em empates, gols ou média vêm primeiro; depois são
+usados nome e identificador do atleta para um resultado determinístico. Cada
+prêmio possui uma chave contábil única e não pode ser pago duas vezes.

@@ -80,6 +80,7 @@ test("completes the group and knockout phases across two seasons and preserves t
   const saved = await database.competition.findMany({ where: { id: { in: [...history.keys()] } } });
   assert.equal(saved.length, 10);
   for (const competition of saved) assert.deepEqual(competition.outcome, history.get(competition.id));
+  assert.equal(await database.clubLedger.count({ where: { gameId: game.id, sourceKey: { startsWith: "award-goalkeeper:" } } }), 10);
   assert.ok(retiringId && retiringClub);
   const retired = await database.player.findUniqueOrThrow({ where: { id: retiringId } });
   assert.equal(retired.departureReason, "RETIRED");

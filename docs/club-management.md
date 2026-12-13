@@ -33,6 +33,8 @@ O extrato registra saldo inicial, bilheteria, prêmios de vitória e título, sa
 transferências e obras do estádio. A folha mensal é distribuída em quatro parcelas de rodada. Se
 o caixa faltar, a parte não paga entra em salários em atraso e passa à rodada
 seguinte. Cada lançamento tem uma origem única para impedir cobrança duplicada.
+As premiações mostram também o motivo do lançamento: adversário e competição na
+vitória, nome do torneio no título e atleta vencedor nos prêmios individuais.
 
 A classificação, o título, o acesso e o rebaixamento alteram a reputação do
 treinador. Após terminar na metade de cima, ele pode receber até três propostas
