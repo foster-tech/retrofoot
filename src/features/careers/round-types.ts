@@ -1,5 +1,8 @@
 import type { MatchEvent, MatchStatistics } from "@/domain/simulation/match";
 import type { KnockoutDecision } from "@/domain/competitions/knockout";
+import type { LivePause, MatchSide } from "@/domain/simulation/live-match";
+import type { MatchPlayer } from "@/domain/simulation/lineups";
+import type { TacticalInput } from "@/domain/simulation/tactics";
 
 type Club = { id: string; name: string };
 
@@ -22,4 +25,17 @@ export type RoundView = {
   activeYear: number;
   activeRound: number;
   matches: PlayedMatch[];
+  live: {
+    minute: number;
+    pause: LivePause | null;
+    managedFixtureId: string;
+    managedSide: MatchSide;
+    managedTeam: {
+      active: MatchPlayer[];
+      reserves: MatchPlayer[];
+      tactic: TacticalInput;
+      substitutions: number;
+      maxSubstitutions: number;
+    };
+  } | null;
 };

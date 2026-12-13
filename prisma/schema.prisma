@@ -192,6 +192,7 @@ model Game {
   creationKey String? @map("creation_key") @db.VarChar(120)
   catalogVersion String @default("retrofoot-fictional-2027.1") @map("catalog_version") @db.VarChar(40)
   version Int @default(0)
+  liveRound Json? @map("live_round")
   coachReputation Int @default(25) @map("coach_reputation")
   createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)

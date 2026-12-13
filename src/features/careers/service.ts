@@ -16,6 +16,7 @@ import { simulateMarket } from "@/features/management/market";
 import { prepareWorldSquads } from "@/features/squad/season-roster";
 import { lockCareer } from "@/infrastructure/database/game-repository";
 
+import { readActiveLiveRound } from "./live-round";
 import { readPlayedMatches, simulateRoundMatches } from "./round-matches";
 import type { RoundView } from "./round-types";
 
@@ -150,9 +151,11 @@ export async function advanceCareerRound(
       const matches = await readPlayedMatches(transaction, { gameId, id: { in: previous.fixtureIds } });
       return {
         ...previous, seasonYear: previous.seasonYear ?? season.year, managedClubId: game.managedClubId, matches,
-        activeYear: season.year, activeRound: season.currentRound,
+        activeYear: season.year, activeRound: season.currentRound, live: null,
       };
     }
+
+    if (game.liveRound) throw new CareerRuleError("Há uma partida em andamento.", "ROUND_CHANGED");
 
     if ((expectedRound !== undefined && season.currentRound !== expectedRound) ||
         (expectedYear !== undefined && season.year !== expectedYear)) {
@@ -175,7 +178,7 @@ export async function advanceCareerRound(
       data: { gameId, idempotencyKey, resultingRound, fixtureIds, seasonYear: season.year },
     });
     const matches = await readPlayedMatches(transaction, { gameId, id: { in: fixtureIds } });
-    return { ...command, seasonYear: season.year, ...active, matches };
+    return { ...command, seasonYear: season.year, ...active, matches, live: null };
   }, { timeout: 30_000 });
 }
 
@@ -186,12 +189,14 @@ export async function getLatestRound(database: PrismaClient, userId: string, gam
   });
   const season = game?.seasons.find((entry) => entry.status === SeasonStatus.ACTIVE);
   if (!game || !season) throw new CareerRuleError("Carreira não encontrada.", "NOT_FOUND");
+  const live = await readActiveLiveRound(database, game, season);
+  if (live) return live;
   const result = season.currentRound === 0 ? game.seasons.find((entry) => entry.status === SeasonStatus.FINISHED) ?? season : season;
   const matches = await readPlayedMatches(database, {
     gameId, round: result.currentRound, competition: { seasonId: result.id },
   });
   return {
     managedClubId: game.managedClubId, resultingRound: result.currentRound, seasonYear: result.year, matches,
-    activeYear: season.year, activeRound: season.currentRound,
+    activeYear: season.year, activeRound: season.currentRound, live: null,
   };
 }

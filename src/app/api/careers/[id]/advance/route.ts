@@ -1,4 +1,5 @@
 import { authenticatedUserId } from "@/features/auth/session";
+import { LiveRoundError, startLiveRound } from "@/features/careers/live-round";
 import { advanceCareerRound, CareerRuleError, getLatestRound } from "@/features/careers/service";
 import { advanceCareerSchema } from "@/features/careers/validation";
 import { authorizeGameWrite, readGameJson } from "@/features/careers/write-request";
@@ -31,16 +32,20 @@ export async function POST(
 
   try {
     const { id } = await context.params;
-    const result = await advanceCareerRound(
-      getDatabaseClient(),
-      userId,
-      id,
-      parsed.data.idempotencyKey,
-      parsed.data.expectedRound,
-      parsed.data.expectedYear,
-    );
+    const result = parsed.data.mode === "LIVE"
+      ? await startLiveRound(
+        getDatabaseClient(), userId, id, parsed.data.idempotencyKey,
+        parsed.data.expectedRound, parsed.data.expectedYear,
+      )
+      : await advanceCareerRound(
+        getDatabaseClient(), userId, id, parsed.data.idempotencyKey,
+        parsed.data.expectedRound, parsed.data.expectedYear,
+      );
     return Response.json(result);
   } catch (error) {
+    if (error instanceof LiveRoundError) {
+      return Response.json({ error: error.code }, { status: error.code === "ROUND_CHANGED" ? 409 : 404 });
+    }
     if (error instanceof CareerRuleError) {
       return Response.json({ error: error.code }, { status: error.code === "ROUND_CHANGED" ? 409 : 404 });
     }

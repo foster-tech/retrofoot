@@ -1,10 +1,11 @@
 # Partidas e rodadas
 
-**Carreiras → Jogar rodada** abre a última rodada salva. O modo narrado exibe os
-eventos conforme o relógio avança, com pausa e velocidades de 0,25× a 4×. A
-reprodução começa em 0,5× para facilitar a leitura. O modo rápido
-mostra imediatamente o mesmo resultado. É possível rever a narração depois de
-recarregar a página.
+**Carreiras → Jogar rodada** abre a última rodada salva. No modo narrado, a
+partida do treinador é calculada progressivamente no servidor: o relógio, os
+eventos e as decisões são persistidos a cada avanço. Recarregar a página recupera
+o minuto corrente em pausa, sem concluir a partida. As velocidades vão de 0,25×
+a 4× e a execução começa em 0,5×. O modo rápido continua calculando e mostrando
+o resultado completo imediatamente; uma partida encerrada pode ser revista.
 
 Durante a narração, a tela acompanha simultaneamente os jogos da competição do
 clube comandado. O jogo do treinador fica destacado e qualquer placar abre os
@@ -15,10 +16,14 @@ lance ocorrido naquele jogo. O relógio da rodada fica centralizado e destacado.
 Os detalhes também informam os ingressos vendidos e a receita de bilheteria
 registrada para o clube mandante.
 
-A reprodução pausa e abre automaticamente o jogo do treinador no intervalo, em
-pênaltis, expulsões e lesões do próprio time. O editor de escalação e tática abre
-em um modal na própria partida, e fechar ou salvar os ajustes mantém a rodada
-pausada até o treinador decidir continuar.
+A simulação pausa antes do segundo tempo, da cobrança de um pênalti do time do
+treinador e após expulsões ou lesões relevantes. O resultado do pênalti só é
+calculado depois da escolha de um atleta em campo. Também é possível pausar em
+qualquer minuto. Substituições e instruções táticas são aplicadas à partida em
+curso por um modal na própria tela; uma lesão exige reposição quando ainda há
+reserva e substituição disponível. O botão de iniciar a rodada seguinte fica
+oculto enquanto houver uma partida em andamento, e **Continuar partida** é a
+ação principal nas pausas.
 
 O motor simula 90 minutos. Atributos, condição física, moral, tática, mando de
 campo e seed governam as oportunidades e os gols. A sequência registra cartões,
@@ -39,6 +44,8 @@ continua disponível quando a temporada tem um catálogo incompleto.
 Em dias sem partida para um clube, seus atletas recuperam condição física e o
 contador de lesão diminui. Uma suspensão é cumprida na próxima partida do clube.
 
-O avanço grava partidas, condição dos atletas, suspensões e progresso em uma
-transação por carreira. Repetir a chave de idempotência retorna os resultados da
-mesma rodada. Uma aba desatualizada recebe a rodada já salva ao tentar avançar.
+O estado narrado fica em `Game.liveRound` até o apito final. Somente então o
+avanço grava partidas, finanças, condição dos atletas, suspensões e progresso em
+uma transação por carreira e limpa o estado temporário. Repetir a chave de
+idempotência retorna a mesma rodada. Uma aba desatualizada recupera a partida
+ativa ou a rodada já salva ao tentar avançar.
