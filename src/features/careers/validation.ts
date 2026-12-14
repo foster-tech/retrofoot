@@ -17,5 +17,26 @@ export const advanceCareerSchema = z
     idempotencyKey: z.string().trim().min(8).max(120),
     expectedRound: z.number().int().nonnegative().optional(),
     expectedYear: z.number().int().positive().optional(),
+    mode: z.enum(["LIVE", "QUICK"]).default("QUICK"),
   })
   .strict();
+
+const expectedMinute = z.number().int().min(0).max(90);
+
+export const liveRoundActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("TICK"), expectedMinute, minutes: z.number().int().min(1).max(8) }).strict(),
+  z.object({ action: z.literal("RESUME"), expectedMinute }).strict(),
+  z.object({
+    action: z.literal("SUBSTITUTE"), expectedMinute,
+    inPlayerId: z.string().min(1), outPlayerId: z.string().min(1).optional(),
+  }).strict(),
+  z.object({
+    action: z.literal("TACTIC"), expectedMinute,
+    tactic: z.object({
+      style: z.enum(["ATTACKING", "BALANCED", "COUNTER_ATTACK", "DEFENSIVE"]),
+      pressing: z.number().int().min(0).max(100),
+      tempo: z.number().int().min(0).max(100),
+    }).strict(),
+  }).strict(),
+  z.object({ action: z.literal("PENALTY"), expectedMinute, playerId: z.string().min(1) }).strict(),
+]);
