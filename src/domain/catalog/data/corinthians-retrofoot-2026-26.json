@@ -2,7 +2,7 @@
   "team": "Sport Club Corinthians Paulista",
   "season": 2026,
   "referenceDate": "2026-12-14",
-  "playerCount": 40,
+  "playerCount": 26,
   "ratingScale": {
     "min": 1,
     "max": 100
@@ -66,19 +66,6 @@
       ],
       "strength": 73,
       "potential": 73
-    },
-    {
-      "name": "Diego Palacios",
-      "shirtNumber": 6,
-      "birthDate": "1999-07-12",
-      "age": 27,
-      "nationality": "ECU",
-      "primaryPosition": "LB",
-      "secondaryPositions": [
-        "LM"
-      ],
-      "strength": 65,
-      "potential": 70
     },
     {
       "name": "Breno Bidon",
@@ -175,17 +162,6 @@
       "potential": 77
     },
     {
-      "name": "Pedro Raul",
-      "shirtNumber": 18,
-      "birthDate": "1996-11-05",
-      "age": 30,
-      "nationality": "BRA",
-      "primaryPosition": "ST",
-      "secondaryPositions": [],
-      "strength": 68,
-      "potential": 68
-    },
-    {
       "name": "André Carrillo",
       "shirtNumber": 19,
       "birthDate": "1991-06-14",
@@ -241,17 +217,6 @@
       "potential": 73
     },
     {
-      "name": "Cacá",
-      "shirtNumber": 25,
-      "birthDate": "1999-04-25",
-      "age": 27,
-      "nationality": "BRA",
-      "primaryPosition": "CB",
-      "secondaryPositions": [],
-      "strength": 71,
-      "potential": 75
-    },
-    {
       "name": "Fabrizio Angileri",
       "shirtNumber": 26,
       "birthDate": "1994-03-15",
@@ -276,33 +241,6 @@
       ],
       "strength": 72,
       "potential": 74
-    },
-    {
-      "name": "Kayke Ferrari",
-      "shirtNumber": 31,
-      "birthDate": "2004-04-28",
-      "age": 22,
-      "nationality": "BRA",
-      "primaryPosition": "LW",
-      "secondaryPositions": [
-        "RW",
-        "CAM"
-      ],
-      "strength": 64,
-      "potential": 76
-    },
-    {
-      "name": "Léo Mana",
-      "shirtNumber": 33,
-      "birthDate": "2004-04-06",
-      "age": 22,
-      "nationality": "BRA",
-      "primaryPosition": "RB",
-      "secondaryPositions": [
-        "RM"
-      ],
-      "strength": 61,
-      "potential": 73
     },
     {
       "name": "Charles",
@@ -342,39 +280,6 @@
       "potential": 79
     },
     {
-      "name": "Renato Santos",
-      "shirtNumber": 41,
-      "birthDate": "2004-10-11",
-      "age": 22,
-      "nationality": "BRA",
-      "primaryPosition": "CB",
-      "secondaryPositions": [],
-      "strength": 59,
-      "potential": 73
-    },
-    {
-      "name": "Hugo",
-      "shirtNumber": 46,
-      "birthDate": "1997-08-29",
-      "age": 29,
-      "nationality": "BRA",
-      "primaryPosition": "LB",
-      "secondaryPositions": [],
-      "strength": 65,
-      "potential": 67
-    },
-    {
-      "name": "Gui Amorim",
-      "shirtNumber": 48,
-      "birthDate": "2008-01-15",
-      "age": 18,
-      "nationality": "BRA",
-      "primaryPosition": "CAM",
-      "secondaryPositions": [],
-      "strength": 56,
-      "potential": 85
-    },
-    {
       "name": "André Luiz",
       "shirtNumber": 49,
       "birthDate": "2006-06-20",
@@ -387,44 +292,6 @@
       ],
       "strength": 73,
       "potential": 87
-    },
-    {
-      "name": "Kauê",
-      "shirtNumber": 51,
-      "birthDate": "2004-02-08",
-      "age": 22,
-      "nationality": "BRA",
-      "primaryPosition": "GK",
-      "secondaryPositions": [],
-      "strength": 56,
-      "potential": 71
-    },
-    {
-      "name": "Zakaria Labyad",
-      "shirtNumber": 52,
-      "birthDate": "1993-03-09",
-      "age": 33,
-      "nationality": "MAR",
-      "primaryPosition": "CAM",
-      "secondaryPositions": [
-        "LW",
-        "RW"
-      ],
-      "strength": 70,
-      "potential": 70
-    },
-    {
-      "name": "Bahia (Luiz Gustavo)",
-      "shirtNumber": 54,
-      "birthDate": "2006-01-02",
-      "age": 20,
-      "nationality": "BRA",
-      "primaryPosition": "CDM",
-      "secondaryPositions": [
-        "CM"
-      ],
-      "strength": 61,
-      "potential": 80
     },
     {
       "name": "Iago Machado",
@@ -447,17 +314,6 @@
       "secondaryPositions": [],
       "strength": 69,
       "potential": 87
-    },
-    {
-      "name": "João Vitor (Jacaré)",
-      "shirtNumber": 59,
-      "birthDate": "2007-01-03",
-      "age": 19,
-      "nationality": "BRA",
-      "primaryPosition": "RB",
-      "secondaryPositions": [],
-      "strength": 56,
-      "potential": 75
     },
     {
       "name": "Dieguinho",
@@ -487,30 +343,6 @@
       ],
       "strength": 71,
       "potential": 71
-    },
-    {
-      "name": "Alex Santana",
-      "shirtNumber": 80,
-      "birthDate": "1995-05-13",
-      "age": 31,
-      "nationality": "BRA",
-      "primaryPosition": "CM",
-      "secondaryPositions": [
-        "CDM"
-      ],
-      "strength": 68,
-      "potential": 68
-    },
-    {
-      "name": "Yago Vitor (Yago Melo)",
-      "shirtNumber": 84,
-      "birthDate": "2007-02-06",
-      "age": 19,
-      "nationality": "BRA",
-      "primaryPosition": "CB",
-      "secondaryPositions": [],
-      "strength": 55,
-      "potential": 76
     }
   ]
 }

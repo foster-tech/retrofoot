@@ -1,7 +1,8 @@
 import { z } from "zod";
 
+import { maximumSquad } from "../management/rules";
 import type { positionGroup } from "../simulation/lineups";
-import rosterFile from "./data/corinthians-retrofoot-2026.json";
+import rosterFile from "./data/corinthians-retrofoot-2026-26.json";
 
 const primaryPositionSchema = z.enum(["GK", "RB", "LB", "CB", "CDM", "CM", "CAM", "LW", "RW", "ST"]);
 const secondaryPositionSchema = z.enum([...primaryPositionSchema.options, "CF", "LM", "RM"]);
@@ -21,9 +22,9 @@ const fileSchema = z.object({
   team: z.literal("Sport Club Corinthians Paulista"),
   season: z.literal(2026),
   referenceDate: z.literal("2026-12-14"),
-  playerCount: z.literal(40),
+  playerCount: z.literal(maximumSquad),
   ratingScale: z.object({ min: z.literal(1), max: z.literal(100) }).strict(),
-  players: z.array(playerSchema).length(40),
+  players: z.array(playerSchema).length(maximumSquad),
 }).strict().superRefine(({ playerCount, players }, context) => {
   if (playerCount !== players.length) {
     context.addIssue({ code: "custom", message: "Quantidade de jogadores divergente." });
