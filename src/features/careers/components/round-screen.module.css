@@ -8,6 +8,7 @@
 .playbackControls .continueButton, .penaltyChoice .continueButton { color: var(--background); background: var(--accent); border-color: var(--accent); font-weight: 900; box-shadow: 0 0 0 2px #bdf66826; }
 .playbackAction { min-width: 10.5rem; }
 .playbackControls button:disabled, .penaltyChoice button:disabled { opacity: .6; cursor: wait; }
+.soundButton[aria-pressed="true"] { color: var(--accent); border-color: #66834d; }
 .field { display: flex; align-items: center; gap: .45rem; color: var(--muted); }
 .field select { color: var(--foreground); background: var(--background); }
 .matchday { min-width: 0; display: grid; gap: 1rem; }

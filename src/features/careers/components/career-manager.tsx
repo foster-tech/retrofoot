@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
 import styles from "./career-manager.module.css";
@@ -14,13 +14,26 @@ type Career = {
 };
 
 type Club = { division: string; id: string; name: string };
+type CareerResponse = {
+  careers?: Career[];
+  entitlement?: "FREE" | "PREMIUM";
+  premiumAccess?: boolean;
+  premiumTestMode?: boolean;
+};
 
 export function CareerManager() {
   const [careers, setCareers] = useState<Career[]>([]);
   const [clubs, setClubs] = useState<Club[]>([]);
   const [division, setDivision] = useState("A");
-  const [entitlement, setEntitlement] = useState<"FREE" | "PREMIUM">("FREE");
+  const [premiumAccess, setPremiumAccess] = useState(false);
+  const [premiumTestMode, setPremiumTestMode] = useState(false);
   const [message, setMessage] = useState("");
+
+  const applyCareerResponse = useCallback((data: CareerResponse) => {
+    setCareers(data.careers ?? []);
+    setPremiumAccess(data.premiumAccess ?? data.entitlement === "PREMIUM");
+    setPremiumTestMode(data.premiumTestMode ?? false);
+  }, []);
 
   async function refresh() {
     const [careerResponse, clubResponse] = await Promise.all([
@@ -28,12 +41,7 @@ export function CareerManager() {
       fetch("/api/clubs"),
     ]);
     if (careerResponse.ok) {
-      const data = (await careerResponse.json()) as {
-        careers: Career[];
-        entitlement: "FREE" | "PREMIUM";
-      };
-      setCareers(data.careers);
-      setEntitlement(data.entitlement);
+      applyCareerResponse((await careerResponse.json()) as CareerResponse);
     }
     if (clubResponse.ok) setClubs(((await clubResponse.json()) as { clubs: Club[] }).clubs);
   }
@@ -42,10 +50,9 @@ export function CareerManager() {
     let active = true;
     void fetch("/api/careers")
       .then((response) => response.json())
-      .then((data: { careers?: Career[]; entitlement?: "FREE" | "PREMIUM" }) => {
+      .then((data: CareerResponse) => {
         if (!active) return;
-        setCareers(data.careers ?? []);
-        setEntitlement(data.entitlement ?? "FREE");
+        applyCareerResponse(data);
       });
     void fetch("/api/clubs")
       .then((response) => response.json())
@@ -55,7 +62,7 @@ export function CareerManager() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [applyCareerResponse]);
 
   const filteredClubs = useMemo(
     () => clubs.filter((club) => club.division === division),
@@ -111,9 +118,10 @@ export function CareerManager() {
         <button type="submit">Sortear clube e criar</button>
       </form>
 
-      {entitlement === "PREMIUM" ? (
+      {premiumAccess ? (
         <form className={styles.form} onSubmit={(event) => void create(event, "PREMIUM")}>
-          <h3>Nova carreira Premium</h3>
+          <h3>Nova carreira Premium{premiumTestMode ? " · teste liberado" : ""}</h3>
+          {premiumTestMode && <p role="status">Escolha qualquer clube das divisões A–D sem cobrança durante esta fase de testes.</p>}
           <input aria-label="Nome da carreira Premium" name="name" placeholder="Minha carreira Premium" required />
           <select aria-label="Divisão" onChange={(event) => setDivision(event.target.value)} value={division}>
             {['A', 'B', 'C', 'D'].map((value) => <option key={value}>{value}</option>)}

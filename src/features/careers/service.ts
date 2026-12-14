@@ -8,6 +8,7 @@ import {
 } from "@/generated/prisma/client";
 import { CATALOG_YEAR, newCareerCatalogVersion } from "@/domain/catalog";
 import { initialStadiumCapacity } from "@/domain/management/rules";
+import { canCreatePremiumCareer } from "@/features/billing/premium-access";
 import { ensureSeasonCalendar } from "@/features/competitions/calendar-store";
 import { completeSeasonRound } from "@/features/competitions/progress";
 import { recordFirstClub } from "@/features/management/coach";
@@ -78,7 +79,7 @@ export async function createCareer(
 
     const count = await transaction.game.count({ where: { userId, status: GameStatus.ACTIVE } });
     if (count >= maxCareers()) throw new CareerRuleError("Limite de carreiras atingido.", "LIMIT_REACHED");
-    if (input.tier === "PREMIUM" && user.entitlement !== Entitlement.PREMIUM) {
+    if (input.tier === "PREMIUM" && !canCreatePremiumCareer(user.entitlement)) {
       throw new CareerRuleError("Assinatura Premium necessária.", "FORBIDDEN");
     }
 

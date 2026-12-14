@@ -5,6 +5,13 @@ import { useRouter } from "next/navigation";
 
 import { matchMinutes, type MatchEvent } from "@/domain/simulation/match";
 import { liveSpeedPlan, nextPlaybackMinute } from "@/features/careers/live-playback";
+import {
+  activateMatchAudio,
+  createMatchAudioContext,
+  matchSoundEventKey,
+  matchSoundForEvent,
+  playMatchSound,
+} from "@/features/careers/match-audio";
 import { latestEventAt, matchesForManagedCompetition, scoreAt } from "@/features/careers/round-playback";
 import type { PlayedMatch, RoundView } from "@/features/careers/round-types";
 import { formatGameMoney } from "@/features/management/presentation";
@@ -61,12 +68,40 @@ export function RoundScreen({ gameId }: { gameId: string }) {
   const [targetMinute, setTargetMinute] = useState(matchMinutes);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(0.5);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [settlingLive, setSettlingLive] = useState(false);
   const [pauseMessage, setPauseMessage] = useState("");
   const [lineupOpen, setLineupOpen] = useState(false);
   const retryKey = useRef<string | undefined>(undefined);
   const liveRequest = useRef(false);
+  const audioContext = useRef<AudioContext | null>(null);
+  const heardEvents = useRef(new Set<string>());
   const lineupDialog = useRef<HTMLDialogElement>(null);
+
+  function ensureMatchAudio(enabled = soundEnabled) {
+    if (!enabled) return;
+    if (!audioContext.current || audioContext.current.state === "closed") {
+      audioContext.current = createMatchAudioContext();
+    }
+    void activateMatchAudio(audioContext.current).catch(() => undefined);
+  }
+
+  function toggleSound() {
+    const enabled = !soundEnabled;
+    setSoundEnabled(enabled);
+    if (enabled) ensureMatchAudio(true);
+    else {
+      const context = audioContext.current;
+      audioContext.current = null;
+      if (context && context.state !== "closed") void context.close().catch(() => undefined);
+    }
+  }
+
+  useEffect(() => () => {
+    const context = audioContext.current;
+    audioContext.current = null;
+    if (context && context.state !== "closed") void context.close();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -167,8 +202,26 @@ export function RoundScreen({ gameId }: { gameId: string }) {
   const managedMatch = divisionMatches.find((entry) => includesManagedClub(entry, round?.managedClubId ?? null));
   const match = divisionMatches.find((entry) => entry.id === selectedMatch) ?? managedMatch ?? divisionMatches[0];
   const events = match?.events.filter((event) => event.minute <= minute).toReversed() ?? [];
+  const managedSide = managedMatch && round?.managedClubId
+    ? managedMatch.homeClub.id === round.managedClubId ? "home" : "away"
+    : null;
+
+  useEffect(() => {
+    if (!managedMatch || !managedSide) return;
+    for (const event of managedMatch.events) {
+      if (event.minute !== minute) continue;
+      const sound = matchSoundForEvent(event, managedSide);
+      if (!sound) continue;
+      const key = matchSoundEventKey(event);
+      if (heardEvents.current.has(key)) continue;
+      heardEvents.current.add(key);
+      if (soundEnabled) void playMatchSound(audioContext.current, sound).catch(() => undefined);
+    }
+  }, [managedMatch, managedSide, minute, soundEnabled]);
 
   function startReplay() {
+    heardEvents.current.clear();
+    ensureMatchAudio();
     setPauseMessage("");
     setSelectedMatch(managedMatch?.id ?? divisionMatches[0]?.id ?? "");
     setMinute(0);
@@ -188,6 +241,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
   }
 
   async function continueLive() {
+    ensureMatchAudio();
     if (settlingLive) {
       setPlaying(true);
       return;
@@ -211,6 +265,10 @@ export function RoundScreen({ gameId }: { gameId: string }) {
 
   async function advance(narrated: boolean) {
     if (!round || busy) return;
+    if (narrated) {
+      heardEvents.current.clear();
+      ensureMatchAudio();
+    }
     setBusy(true);
     setMessage("");
     retryKey.current ??= crypto.randomUUID();
@@ -311,6 +369,16 @@ export function RoundScreen({ gameId }: { gameId: string }) {
                   <option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option>
                 </select>
               </label>
+            )}
+            {(livePlayback || minute < matchMinutes) && (
+              <button
+                aria-pressed={soundEnabled}
+                className={styles.soundButton}
+                onClick={toggleSound}
+                type="button"
+              >
+                Som: {soundEnabled ? "ligado" : "desligado"}
+              </button>
             )}
           </div>
 
