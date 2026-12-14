@@ -72,9 +72,10 @@ contratual.
 ### Elenco do Corinthians 2026
 
 Novas carreiras da edição de referência usam o elenco do Sport Club
-Corinthians Paulista informado em `corinthians-retrofoot-2026.json`, com
-data de referência de 14 de dezembro de 2026. Os 40 atletas preservam nome,
-número de camisa, data de nascimento, posição principal, força e potencial.
+Corinthians Paulista informado em `corinthians-retrofoot-2026-26.json`, com
+data de referência de 14 de dezembro de 2026. Os 26 atletas respeitam o
+limite máximo do jogo e preservam nome, número de camisa, data de nascimento,
+posição principal, força e potencial.
 O arquivo foi fornecido pelo responsável do produto e é mantido sem alterar
 os campos de origem.
 Idade é derivada da data de nascimento; nacionalidade e posições secundárias
