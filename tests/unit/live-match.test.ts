@@ -45,6 +45,8 @@ test("avança progressivamente e pausa no intervalo antes do segundo tempo", () 
   assert.equal(state.home.statistics.substitutions, 0);
   state = advanceLiveMatch(state, { managedSide: null, maxSubstitutions: 5, minutes: 1, seed: "halftime" });
   assert.equal(state.minute, 46);
+  assert.equal(state.pause, null);
+  assert.equal(state.halftimeCompleted, true);
 });
 
 test("aplica substituição e tática somente aos próximos lances", () => {
