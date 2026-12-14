@@ -3,7 +3,10 @@
 **Carreiras → Abrir carreira** mostra o próximo jogo do clube, a classificação
 do grupo ou da divisão, o saldo e as notícias geradas por resultados, vendas,
 contratações e mudanças de clube. **Jogar rodada** abre a narração e **Simular
-rápido** salva a rodada e abre o resultado.
+rápido** salva a rodada e abre o resultado. Quando o próximo jogo pertence a
+uma fase com tabela e já há partidas disputadas, o card mostra ao lado de cada
+escudo a posição atual do mandante e do visitante; jogos de mata-mata não
+inventam uma colocação.
 
 No celular, o menu fica acima do conteúdo. O primeiro link ao navegar por
 teclado leva diretamente ao conteúdo. Tabelas largas ficam em regiões com

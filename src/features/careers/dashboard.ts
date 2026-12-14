@@ -1,6 +1,6 @@
 import { rulesForCatalog } from "@/domain/catalog";
 import { startingBudgets } from "@/domain/management/rules";
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { phaseFixtureFields, phaseTables } from "@/features/competitions/progress";
 
 export async function readCareerContext(database: PrismaClient, userId: string, gameId: string) {
@@ -23,11 +23,23 @@ export async function readCareerContext(database: PrismaClient, userId: string, 
 export type CareerContext = NonNullable<Awaited<ReturnType<typeof readCareerContext>>>;
 
 const fixtureFields = {
-  id: true, round: true, playedAt: true, homeScore: true, awayScore: true,
+  id: true, round: true, phase: true, groupNumber: true, playedAt: true, homeScore: true, awayScore: true,
   homeClub: { select: { id: true, name: true, shortName: true } },
   awayClub: { select: { id: true, name: true, shortName: true } },
-  competition: { select: { name: true, season: { select: { year: true } } } },
+  competition: { select: { id: true, name: true, division: true, season: { select: { year: true } } } },
 } as const;
+
+type PhaseFixture = Prisma.FixtureGetPayload<{ select: typeof phaseFixtureFields }>;
+type TablePosition = { rank: number; points: number; played: number; group: number | null };
+
+function tablePosition(tables: ReturnType<typeof phaseTables>, clubId: string): TablePosition | null {
+  const table = tables.find(({ rows }) => rows.some((row) => row.clubId === clubId));
+  const index = table?.rows.findIndex((row) => row.clubId === clubId) ?? -1;
+  const row = table?.rows[index];
+  return row && row.played > 0
+    ? { rank: index + 1, points: row.points, played: row.played, group: tables.length > 1 ? table?.number ?? null : null }
+    : null;
+}
 
 export async function readCareerDashboard(database: PrismaClient, career: CareerContext) {
   const { id: gameId, season, club } = career;
@@ -56,16 +68,38 @@ export async function readCareerDashboard(database: PrismaClient, career: Career
     database.clubLedger.findUnique({ where: { gameId_clubId_sourceKey: { gameId, clubId, sourceKey: "opening" } }, select: { id: true } }),
   ]);
 
-  let position: { rank: number; points: number; played: number; group: number | null } | null = null;
+  const emptyFixtures = Promise.resolve<PhaseFixture[]>([]);
+  const leagueFixturesRequest: Promise<PhaseFixture[]> = league
+    ? database.fixture.findMany({ where: { competitionId: league.id, groupNumber: { not: null } }, select: phaseFixtureFields })
+    : emptyFixtures;
+  const nextHasTable = Boolean(next?.competition.division && next.groupNumber !== null);
+  const nextFixturesRequest: Promise<PhaseFixture[]> = nextHasTable
+    ? next?.competition.id === league?.id ? leagueFixturesRequest : database.fixture.findMany({
+      where: { competitionId: next?.competition.id, groupNumber: { not: null } }, select: phaseFixtureFields,
+    })
+    : emptyFixtures;
+  const [leagueFixtures, nextFixtures] = await Promise.all([leagueFixturesRequest, nextFixturesRequest]);
+
+  let position: TablePosition | null = null;
   if (league) {
-    const fixtures = await database.fixture.findMany({ where: { competitionId: league.id, groupNumber: { not: null } }, select: phaseFixtureFields });
-    const relevantPhase = fixtures.reduce((phase, fixture) =>
+    const relevantPhase = leagueFixtures.reduce((phase, fixture) =>
       fixture.homeClubId === clubId || fixture.awayClubId === clubId ? Math.max(phase, fixture.phase ?? -1) : phase, -1);
-    const tables = phaseTables(fixtures.filter(({ phase }) => phase === relevantPhase), rules.leagues[club.currentDivision], league.id);
-    const table = tables.find(({ rows }) => rows.some((row) => row.clubId === clubId));
-    const index = table?.rows.findIndex((row) => row.clubId === clubId) ?? -1;
-    const row = table?.rows[index];
-    if (row && row.played > 0) position = { rank: index + 1, points: row.points, played: row.played, group: tables.length > 1 ? table?.number ?? null : null };
+    const tables = phaseTables(leagueFixtures.filter(({ phase }) => phase === relevantPhase), rules.leagues[club.currentDivision], league.id);
+    position = tablePosition(tables, clubId);
+  }
+
+  let nextPositions: { home: TablePosition | null; away: TablePosition | null } | null = null;
+  if (next?.competition.division && next.groupNumber !== null) {
+    const tables = phaseTables(
+      nextFixtures.filter(({ phase }) => phase === next.phase),
+      rules.leagues[next.competition.division],
+      next.competition.id,
+    );
+    const candidate = {
+      home: tablePosition(tables, next.homeClub.id),
+      away: tablePosition(tables, next.awayClub.id),
+    };
+    if (candidate.home || candidate.away) nextPositions = candidate;
   }
 
   const news = [
@@ -81,7 +115,7 @@ export async function readCareerDashboard(database: PrismaClient, career: Career
   ].sort((a, b) => b.when - a.when);
 
   return {
-    next, position, league: league?.name ?? `Série ${club.currentDivision}`, news,
+    next, nextPositions, position, league: league?.name ?? `Série ${club.currentDivision}`, news,
     balance: club.budgetCents || (opening ? 0n : startingBudgets[club.currentDivision]),
     openingRecorded: Boolean(opening), arrears: club.wageArrearsCents,
   };

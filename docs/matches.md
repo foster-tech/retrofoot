@@ -23,7 +23,10 @@ registrada para o clube mandante.
 A simulação pausa antes do segundo tempo, da cobrança de um pênalti do time do
 treinador e após expulsões ou lesões relevantes. O resultado do pênalti só é
 calculado depois da escolha de um atleta em campo. Também é possível pausar em
-qualquer minuto. Substituições e instruções táticas são aplicadas à partida em
+qualquer minuto. No intervalo, ajustes são opcionais: **Continuar partida**
+retoma diretamente o segundo tempo. A pausa salva no servidor é a referência
+para os controles da tela, inclusive quando outra atualização alterou o minuto.
+Substituições e instruções táticas são aplicadas à partida em
 curso por um modal na própria tela. A substituição mostra listas separadas de
 jogadores em campo e reservas, com posição e força, e exige a seleção visual de
 quem sai e quem entra; em uma lesão, o jogador que sai já vem identificado. Uma
