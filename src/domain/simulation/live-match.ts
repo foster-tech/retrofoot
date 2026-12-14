@@ -252,7 +252,7 @@ export function advanceLiveMatch(state: LiveMatchState, input: {
     const random = seededRandom(`${input.seed}:${minute}`);
     for (const side of ["home", "away"] as const) {
       const pause = handleIncidents(next, side, minute, random, input.managedSide, input.maxSubstitutions);
-      if (pause) {
+      if (pause && minute < matchMinutes) {
         next.pause = pause;
         return next;
       }
@@ -280,7 +280,7 @@ export function advanceLiveMatch(state: LiveMatchState, input: {
 export function resumeLiveMatch(state: LiveMatchState, maxSubstitutions = Number.POSITIVE_INFINITY) {
   const next = cloneState(state);
   if (next.pause?.kind === "PENALTY") throw new LiveMatchRuleError("Escolha o cobrador do pênalti.");
-  if (next.pause?.kind === "INJURY" && next.pause.side) {
+  if (next.pause?.kind === "INJURY" && next.pause.side && next.minute < matchMinutes) {
     const current = next[next.pause.side];
     if (current.active.length < 11 && current.reserves.length > 0 &&
         current.statistics.substitutions < maxSubstitutions) {
