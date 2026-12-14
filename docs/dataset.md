@@ -68,3 +68,16 @@ deve usá-la para criar carreiras. A seleção inicial inclui apenas os clubes
 ativos. O elenco inicial copia os nomes disponíveis e completa as posições
 com os atletas gerados pelo motor. O jogo simula idade, atributos e situação
 contratual.
+
+### Elenco do Corinthians 2026
+
+Novas carreiras da edição de referência usam o elenco do Sport Club
+Corinthians Paulista informado em `corinthians-retrofoot-2026.json`, com
+data de referência de 14 de dezembro de 2026. Os 40 atletas preservam nome,
+número de camisa, data de nascimento, posição principal, força e potencial.
+O arquivo foi fornecido pelo responsável do produto e é mantido sem alterar
+os campos de origem.
+Idade é derivada da data de nascimento; nacionalidade e posições secundárias
+permanecem registradas no arquivo-fonte para uma evolução futura do modelo.
+A substituição ocorre apenas durante a criação de um elenco ainda vazio, por
+isso carreiras existentes não são modificadas.
