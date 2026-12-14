@@ -27,7 +27,10 @@ A simulação pausa antes do segundo tempo, da cobrança de um pênalti do time 
 treinador e após expulsões ou lesões relevantes. O resultado do pênalti só é
 calculado depois da escolha de um atleta em campo. Também é possível pausar em
 qualquer minuto. No intervalo, ajustes são opcionais: **Continuar partida**
-retoma diretamente o segundo tempo. A pausa salva no servidor é a referência
+retoma diretamente o segundo tempo. A interface só reinicia o relógio depois de
+a retomada ser confirmada e a requisição anterior ser liberada, evitando que o
+primeiro avanço do segundo tempo seja descartado por uma atualização concorrente.
+A pausa salva no servidor é a referência
 para os controles da tela, inclusive quando outra atualização alterou o minuto.
 Expulsões e lesões ocorridas aos 90 minutos são registradas, mas não criam uma
 pausa depois do apito final. Um pênalti aos 90 minutos ainda aguarda a escolha

@@ -131,6 +131,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
   const performLiveAction = useCallback(async (action: LiveRequestAction, continueAfter = false) => {
     if (liveRequest.current) return false;
     const automaticTick = action.action === "TICK";
+    let continuePlayback = false;
     liveRequest.current = true;
     if (!automaticTick) setLiveBusy(true);
     setMessage("");
@@ -159,9 +160,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
           setPlaying(false);
           router.refresh();
         }
-      } else if (continueAfter) {
-        setPlaying(true);
-      }
+      } else if (continueAfter) continuePlayback = true;
       return true;
     } catch (error) {
       setPlaying(false);
@@ -170,6 +169,8 @@ export function RoundScreen({ gameId }: { gameId: string }) {
     } finally {
       liveRequest.current = false;
       if (!automaticTick) setLiveBusy(false);
+      // O próximo TICK só pode ser agendado depois que a trava desta requisição for liberada.
+      if (continuePlayback) setPlaying(true);
     }
   }, [liveEndpoint, router]);
 
