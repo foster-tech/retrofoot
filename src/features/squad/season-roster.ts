@@ -1,4 +1,5 @@
 import { CATALOG_YEAR, isReferenceCatalog } from "@/domain/catalog";
+import { rosterOverrideForClub, type CatalogSquadPlayer } from "@/domain/catalog/corinthians-roster";
 import { referenceRosterSchema } from "@/domain/catalog/reference";
 import { evolvePlayer } from "@/domain/management/rules";
 import { positionGroup } from "@/domain/simulation/lineups";
@@ -20,21 +21,27 @@ export async function prepareWorldSquads(
   game: Pick<Game, "catalogVersion" | "managedClubId">,
 ) {
   const missing = await database.gameClub.findMany({
-    where: { gameId: season.gameId, players: { none: {} } }, select: { id: true, clubId: true },
+    where: { gameId: season.gameId, players: { none: {} } },
+    select: { id: true, clubId: true, name: true, shortName: true },
   });
   if (!missing.length) return;
   const references = isReferenceCatalog(game.catalogVersion) ? await database.clubSeason.findMany({
     where: { catalogVersion: game.catalogVersion, year: CATALOG_YEAR, clubId: { in: missing.map(({ clubId }) => clubId) } },
     select: { clubId: true, roster: true },
   }) : [];
-  const rosters = new Map(references.map(({ clubId, roster }) => [clubId, referenceRosterSchema.safeParse(roster).data ?? []]));
-  await insertSquads(database, missing.flatMap(({ id, clubId }) => {
-    const names = rosters.get(clubId) ?? [];
+  type SquadSeed = Pick<CatalogSquadPlayer, "name"> & Partial<Omit<CatalogSquadPlayer, "name">>;
+  const rosters = new Map<string, SquadSeed[]>(references.map(({ clubId, roster }) => [
+    clubId,
+    (referenceRosterSchema.safeParse(roster).data ?? []).map(({ name, position }) => ({ name, position })),
+  ]));
+  await insertSquads(database, missing.flatMap(({ id, clubId, name, shortName }) => {
+    const override = isReferenceCatalog(game.catalogVersion) ? rosterOverrideForClub({ clubId, name, shortName }) : undefined;
+    const names: readonly SquadSeed[] = override ?? rosters.get(clubId) ?? [];
     const buildSquad = id === game.managedClubId ? buildInitialSquad : buildRivalSquad;
     const squad = buildSquad(season.gameId, id, season.year, names.length);
     const slots = squad.map((_, index) => index);
     const ordered = [...names.filter((player) => player.position), ...names.filter((player) => !player.position)];
-    for (const { name, position } of ordered) {
+    for (const { name, position, birthDate, shirtNumber, overall, potential } of ordered) {
       const exact = position ? slots.findIndex((slot) => squad[slot].position === position) : -1;
       const group = position && exact < 0
         ? slots.findIndex((slot) => positionGroup[squad[slot].position] === positionGroup[position])
@@ -42,7 +49,16 @@ export async function prepareWorldSquads(
       const [index] = slots.splice(Math.max(0, exact, group), 1);
       const player = squad[index];
       const [firstName, ...lastName] = name.split(" ");
-      squad[index] = { ...player, firstName, lastName: lastName.join(" "), position: position ?? player.position };
+      squad[index] = {
+        ...player,
+        firstName,
+        lastName: lastName.join(" "),
+        position: position ?? player.position,
+        birthDate: birthDate ? new Date(`${birthDate}T00:00:00.000Z`) : player.birthDate,
+        shirtNumber: shirtNumber ?? player.shirtNumber,
+        overall: overall ?? player.overall,
+        potential: potential ?? player.potential,
+      };
     }
     return squad;
   }));
