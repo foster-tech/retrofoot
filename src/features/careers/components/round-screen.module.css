@@ -1,10 +1,12 @@
 .screen { display: grid; gap: 1rem; }
 .topControls, .playbackControls { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.playbackControls { min-height: 44px; }
 .topControls button, .playbackControls button, .field select { min-height: 44px; padding: .55rem .75rem; border: 1px solid var(--line); border-radius: 4px; }
 .topControls button, .playbackControls button { color: var(--foreground); background: var(--background); cursor: pointer; }
 .topControls button:first-child { background: var(--accent); color: var(--background); font-weight: 800; }
 .topControls button:disabled { opacity: .6; cursor: wait; }
 .playbackControls .continueButton, .penaltyChoice .continueButton { color: var(--background); background: var(--accent); border-color: var(--accent); font-weight: 900; box-shadow: 0 0 0 2px #bdf66826; }
+.playbackAction { min-width: 10.5rem; }
 .playbackControls button:disabled, .penaltyChoice button:disabled { opacity: .6; cursor: wait; }
 .field { display: flex; align-items: center; gap: .45rem; color: var(--muted); }
 .field select { color: var(--foreground); background: var(--background); }
@@ -14,7 +16,7 @@
 .roundHeader p { color: var(--accent); font: 700 .72rem/1 var(--font-mono); letter-spacing: .09em; text-transform: uppercase; }
 .roundHeader h2 { font-family: var(--font-mono); font-size: clamp(.95rem, 3vw, 1.15rem); }
 .clock { color: var(--accent); font-family: var(--font-mono); white-space: nowrap; }
-.matchClock { grid-column: 2; justify-self: center; padding: .45rem .8rem; font-size: clamp(1.8rem, 7vw, 3rem); font-weight: 900; line-height: 1; text-align: center; background: #16251a; border: 1px solid #4f6c4a; border-radius: 5px; }
+.matchClock { grid-column: 2; justify-self: center; min-width: 5.5ch; padding: .45rem .8rem; font-size: clamp(1.8rem, 7vw, 3rem); font-variant-numeric: tabular-nums; font-weight: 900; line-height: 1; text-align: center; background: #16251a; border: 1px solid #4f6c4a; border-radius: 5px; }
 .pauseNotice { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem; border: 1px solid #b3dd64; background: #26351d; }
 .pauseNotice div { display: grid; gap: .15rem; }
 .pauseNotice strong { color: var(--accent); font-family: var(--font-mono); }
@@ -62,6 +64,7 @@
 .editorSummary { color: var(--accent); font: 700 .82rem/1.2 var(--font-mono); }
 .injuryWarning { padding: .65rem; color: #fff2d2; background: #4a2c19; border: 1px solid #af7041; }
 .editorForm { display: grid; align-content: start; gap: .7rem; padding: .85rem; background: var(--background); border: 1px solid var(--line); }
+.substitutionForm { grid-column: 1 / -1; }
 .editorForm h3 { color: var(--accent); font-family: var(--font-mono); }
 .editorForm label { display: grid; gap: .3rem; color: var(--muted); font-size: .8rem; }
 .editorForm select, .editorForm button { min-height: 44px; padding: .55rem .65rem; color: var(--foreground); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
@@ -69,6 +72,17 @@
 .editorForm button:disabled { opacity: .55; cursor: not-allowed; }
 .editorForm input { accent-color: var(--accent); }
 .editorFeedback { color: var(--accent); }
+.substitutionLists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.playerPicker { min-width: 0; padding: .65rem; border: 1px solid var(--line); }
+.playerPicker legend { padding: 0 .35rem; color: var(--muted); font-size: .78rem; }
+.playerList { max-height: 21rem; overflow: auto; display: grid; gap: .35rem; list-style: none; }
+.playerOption { min-height: 48px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .55rem; padding: .45rem .55rem; color: var(--foreground); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.playerOption:hover, .playerOption[data-selected] { background: #26351d; border-color: var(--accent); }
+.playerOption input { width: 1rem; height: 1rem; margin: 0; }
+.playerOption > span { min-width: 0; display: grid; gap: .15rem; }
+.playerOption strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.playerOption small { color: var(--muted); font-size: .72rem; }
+.playerOption:has(input:disabled) { cursor: default; }
 
 @media (max-width: 600px) {
   .roundHeader { grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -84,4 +98,5 @@
   .detailHeader > div { gap: .4rem; font-size: .82rem; }
   .lineupDialog { width: 96vw; max-height: 94svh; padding: .75rem; }
   .liveEditor { grid-template-columns: minmax(0, 1fr); }
+  .substitutionLists { grid-template-columns: minmax(0, 1fr); }
 }
