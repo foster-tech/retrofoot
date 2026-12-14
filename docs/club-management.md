@@ -12,7 +12,8 @@ janela. O preço de referência vem da força do atleta. Clubes vendedores pedem
 pelo menos esse valor e clubes compradores aceitam até esse limite. O atleta
 exige pelo menos 80% do salário atual.
 
-Ao selecionar um atleta no mercado, a proposta mostra posição, idade, força,
+Na proposta de compra, o mercado pode ser filtrado pela posição dos atletas
+disponíveis. Ao selecionar um atleta, a proposta mostra posição, idade, força,
 potencial, salário e valor de referência antes da negociação.
 
 O comprador precisa cobrir a taxa, eventuais atrasos e a próxima parcela da

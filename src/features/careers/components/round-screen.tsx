@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { matchMinutes, type MatchEvent } from "@/domain/simulation/match";
+import { liveSpeedPlan, nextPlaybackMinute } from "@/features/careers/live-playback";
 import { latestEventAt, matchesForManagedCompetition, scoreAt } from "@/features/careers/round-playback";
 import type { PlayedMatch, RoundView } from "@/features/careers/round-types";
 import { formatGameMoney } from "@/features/management/presentation";
@@ -57,8 +58,10 @@ export function RoundScreen({ gameId }: { gameId: string }) {
   const [message, setMessage] = useState("");
   const [reload, setReload] = useState(0);
   const [minute, setMinute] = useState(matchMinutes);
+  const [targetMinute, setTargetMinute] = useState(matchMinutes);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(0.5);
+  const [settlingLive, setSettlingLive] = useState(false);
   const [pauseMessage, setPauseMessage] = useState("");
   const [lineupOpen, setLineupOpen] = useState(false);
   const retryKey = useRef<string | undefined>(undefined);
@@ -71,7 +74,9 @@ export function RoundScreen({ gameId }: { gameId: string }) {
       if (!response.ok) throw new Error("A rodada está indisponível.");
       const saved = await response.json() as RoundView;
       setRound(saved);
-      setMinute(saved.live?.minute ?? matchMinutes);
+      const savedMinute = saved.live?.minute ?? matchMinutes;
+      setMinute(savedMinute);
+      setTargetMinute(savedMinute);
       setSelectedMatch(saved.live?.managedFixtureId ?? "");
       setPlaying(false);
       setPauseMessage(saved.live && !saved.live.pause && saved.live.minute > 0 ? "Partida recuperada e pausada." : "");
@@ -90,8 +95,9 @@ export function RoundScreen({ gameId }: { gameId: string }) {
 
   const performLiveAction = useCallback(async (action: LiveRequestAction, continueAfter = false) => {
     if (liveRequest.current) return false;
+    const automaticTick = action.action === "TICK";
     liveRequest.current = true;
-    setLiveBusy(true);
+    if (!automaticTick) setLiveBusy(true);
     setMessage("");
     try {
       const response = await fetch(liveEndpoint, {
@@ -105,15 +111,18 @@ export function RoundScreen({ gameId }: { gameId: string }) {
       }
       const saved = await response.json() as RoundView;
       setRound(saved);
-      setMinute(saved.live?.minute ?? matchMinutes);
+      setTargetMinute(saved.live?.minute ?? matchMinutes);
       if (saved.live?.pause) {
         setSelectedMatch(saved.live.managedFixtureId);
         setPauseMessage("");
-        setPlaying(false);
       } else if (!saved.live) {
         setPauseMessage("");
-        setPlaying(false);
-        router.refresh();
+        if (automaticTick) setSettlingLive(true);
+        else {
+          setMinute(matchMinutes);
+          setPlaying(false);
+          router.refresh();
+        }
       } else if (continueAfter) {
         setPlaying(true);
       }
@@ -124,20 +133,34 @@ export function RoundScreen({ gameId }: { gameId: string }) {
       return false;
     } finally {
       liveRequest.current = false;
-      setLiveBusy(false);
+      if (!automaticTick) setLiveBusy(false);
     }
   }, [liveEndpoint, router]);
 
+  const speedPlan = liveSpeedPlan(speed);
+  useEffect(() => {
+    if ((!round?.live && !settlingLive) || !playing || minute >= targetMinute) return;
+    const timer = window.setTimeout(() => {
+      const nextMinute = nextPlaybackMinute(minute, targetMinute);
+      setMinute(nextMinute);
+      if (nextMinute >= targetMinute && round?.live?.pause) setPlaying(false);
+      if (settlingLive && nextMinute >= matchMinutes) {
+        setSettlingLive(false);
+        setPlaying(false);
+        router.refresh();
+      }
+    }, speedPlan.minuteDurationMs);
+    return () => window.clearTimeout(timer);
+  }, [minute, playing, round?.live, router, settlingLive, speedPlan.minuteDurationMs, targetMinute]);
+
   useEffect(() => {
     const live = round?.live;
-    if (!live || !playing || live.pause || live.minute >= matchMinutes || liveRequest.current) return;
-    const minutes = speed <= 0.5 ? 1 : speed === 1 ? 2 : speed === 2 ? 4 : 8;
-    const delay = speed === 0.25 ? 2_400 : speed === 0.5 ? 1_600 : 1_200;
+    if (!live || !playing || live.pause || live.minute >= matchMinutes || minute < targetMinute || liveRequest.current) return;
     const timer = window.setTimeout(() => {
-      void performLiveAction({ action: "TICK", expectedMinute: live.minute, minutes });
-    }, delay);
+      void performLiveAction({ action: "TICK", expectedMinute: live.minute, minutes: speedPlan.batchMinutes });
+    }, 0);
     return () => window.clearTimeout(timer);
-  }, [performLiveAction, playing, round?.live, speed]);
+  }, [minute, performLiveAction, playing, round?.live, speedPlan.batchMinutes, targetMinute]);
 
   const divisionMatches = round ? matchesForManagedCompetition(round.matches, round.managedClubId) : [];
   const managedMatch = divisionMatches.find((entry) => includesManagedClub(entry, round?.managedClubId ?? null));
@@ -148,6 +171,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
     setPauseMessage("");
     setSelectedMatch(managedMatch?.id ?? divisionMatches[0]?.id ?? "");
     setMinute(0);
+    setTargetMinute(matchMinutes);
     setPlaying(true);
   }
 
@@ -163,9 +187,18 @@ export function RoundScreen({ gameId }: { gameId: string }) {
   }
 
   async function continueLive() {
+    if (settlingLive) {
+      setPlaying(true);
+      return;
+    }
     const live = round?.live;
-    if (!live || live.pause?.kind === "PENALTY") return;
+    if (!live) return;
     setPauseMessage("");
+    if (live.pause && minute < targetMinute) {
+      setPlaying(true);
+      return;
+    }
+    if (live.pause?.kind === "PENALTY") return;
     if (live.pause) {
       await performLiveAction({ action: "RESUME", expectedMinute: live.minute }, true);
     } else {
@@ -192,7 +225,9 @@ export function RoundScreen({ gameId }: { gameId: string }) {
         if (!latest.ok) throw new Error();
         const saved = await latest.json() as RoundView;
         setRound(saved);
-        setMinute(saved.live?.minute ?? matchMinutes);
+        const savedMinute = saved.live?.minute ?? matchMinutes;
+        setMinute(savedMinute);
+        setTargetMinute(savedMinute);
         setSelectedMatch(saved.live?.managedFixtureId ?? "");
         retryKey.current = undefined;
         setPlaying(false);
@@ -206,7 +241,9 @@ export function RoundScreen({ gameId }: { gameId: string }) {
       setRound(saved);
       setSelectedMatch(saved.live?.managedFixtureId ?? "");
       setPauseMessage("");
-      setMinute(saved.live?.minute ?? matchMinutes);
+      const savedMinute = saved.live?.minute ?? matchMinutes;
+      setMinute(savedMinute);
+      setTargetMinute(savedMinute);
       setPlaying(Boolean(saved.live && !saved.live.pause));
       router.refresh();
     } catch {
@@ -216,8 +253,9 @@ export function RoundScreen({ gameId }: { gameId: string }) {
     }
   }
 
-  const livePause = round?.live?.pause;
+  const livePause = minute >= targetMinute ? round?.live?.pause : null;
   const visiblePauseMessage = livePause?.message ?? pauseMessage;
+  const livePlayback = Boolean(round?.live || settlingLive);
 
   return (
     <div className={styles.screen} aria-busy={busy || liveBusy}>
@@ -247,14 +285,14 @@ export function RoundScreen({ gameId }: { gameId: string }) {
           </header>
 
           <div className={styles.playbackControls}>
-            {round.live ? (
+            {livePlayback ? (
               <>
                 {playing ? (
-                  <button disabled={liveBusy} onClick={() => { setPlaying(false); setPauseMessage("Você pausou a partida. Faça ajustes ou continue quando quiser."); }} type="button">Pausar partida</button>
-                ) : livePause?.kind !== "PENALTY" && (
-                  <button className={styles.continueButton} disabled={liveBusy} onClick={() => void continueLive()} type="button">Continuar partida</button>
+                  <button className={styles.playbackAction} disabled={liveBusy} onClick={() => { setPlaying(false); setPauseMessage("Você pausou a partida. Faça ajustes ou continue quando quiser."); }} type="button">Pausar partida</button>
+                ) : livePause?.kind !== "PENALTY" && minute < matchMinutes && (
+                  <button className={`${styles.continueButton} ${styles.playbackAction}`} disabled={liveBusy} onClick={() => void continueLive()} type="button">Continuar partida</button>
                 )}
-                <button disabled={liveBusy} onClick={openLineup} type="button">Alterar equipe</button>
+                {round.live && <button disabled={liveBusy} onClick={openLineup} type="button">Alterar equipe</button>}
               </>
             ) : minute < matchMinutes ? (
               <>
@@ -262,9 +300,9 @@ export function RoundScreen({ gameId }: { gameId: string }) {
                 <button onClick={() => { setMinute(matchMinutes); setPlaying(false); }} type="button">Ver placar final</button>
               </>
             ) : <button onClick={startReplay} type="button">Rever narração</button>}
-            {(round.live || minute < matchMinutes) && (
+            {(livePlayback || minute < matchMinutes) && (
               <label className={styles.field}>Velocidade
-                <select disabled={liveBusy} value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>
+                <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>
                   <option value={0.25}>0,25× · bem lento</option><option value={0.5}>0,5× · lento</option>
                   <option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option>
                 </select>

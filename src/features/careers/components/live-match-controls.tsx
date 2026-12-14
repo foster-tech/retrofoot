@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
+import type { MatchPlayer } from "@/domain/simulation/lineups";
 import type { RoundView } from "@/features/careers/round-types";
 
 import styles from "./round-screen.module.css";
@@ -14,6 +15,45 @@ export type LiveUiAction =
   | { action: "PENALTY"; expectedMinute: number; playerId: string };
 
 type SubmitAction = (action: LiveUiAction) => Promise<boolean>;
+
+const positions = {
+  GOALKEEPER: "Goleiro", RIGHT_BACK: "Lateral direito", LEFT_BACK: "Lateral esquerdo",
+  CENTER_BACK: "Zagueiro", DEFENSIVE_MIDFIELDER: "Volante", MIDFIELDER: "Meio-campista",
+  ATTACKING_MIDFIELDER: "Meia-atacante", WINGER: "Ponta", FORWARD: "Atacante",
+} satisfies Record<MatchPlayer["position"], string>;
+
+function PlayerPicker({ disabled, legend, name, onSelect, players, readOnly = false, selectedId }: {
+  disabled: boolean;
+  legend: string;
+  name: string;
+  onSelect?: (id: string) => void;
+  players: MatchPlayer[];
+  readOnly?: boolean;
+  selectedId: string;
+}) {
+  return (
+    <fieldset className={styles.playerPicker} disabled={disabled}>
+      <legend>{legend}</legend>
+      <ul className={styles.playerList}>
+        {players.map((player) => (
+          <li key={player.id}>
+            <label className={styles.playerOption} data-selected={player.id === selectedId || undefined}>
+              <input
+                checked={player.id === selectedId}
+                disabled={readOnly}
+                name={name}
+                onChange={() => onSelect?.(player.id)}
+                type="radio"
+                value={player.id}
+              />
+              <span><strong>{player.name}</strong><small>{positions[player.position]} · força {player.overall}</small></span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </fieldset>
+  );
+}
 
 export function PenaltyChoice({ busy, live, onAction }: { busy: boolean; live: LiveRound; onAction: SubmitAction }) {
   const [playerId, setPlayerId] = useState(live.managedTeam.active[0]?.id ?? "");
@@ -28,7 +68,7 @@ export function PenaltyChoice({ busy, live, onAction }: { busy: boolean; live: L
       <label>Escolha o cobrador
         <select disabled={busy} onChange={(event) => setPlayerId(event.target.value)} value={selectedPlayerId}>
           {live.managedTeam.active.map((player) => (
-            <option key={player.id} value={player.id}>{player.name} · {player.position} · força {player.overall}</option>
+            <option key={player.id} value={player.id}>{player.name} · {positions[player.position]} · força {player.overall}</option>
           ))}
         </select>
       </label>
@@ -41,14 +81,15 @@ export function PenaltyChoice({ busy, live, onAction }: { busy: boolean; live: L
 
 export function LiveMatchControls({ busy, live, onAction }: { busy: boolean; live: LiveRound; onAction: SubmitAction }) {
   const injury = live.pause?.kind === "INJURY" && live.pause.side === live.managedSide;
-  const [outPlayerId, setOutPlayerId] = useState(live.managedTeam.active[0]?.id ?? "");
-  const [inPlayerId, setInPlayerId] = useState(live.managedTeam.reserves[0]?.id ?? "");
+  const [outPlayerId, setOutPlayerId] = useState("");
+  const [inPlayerId, setInPlayerId] = useState("");
   const [tactic, setTactic] = useState(live.managedTeam.tactic);
   const [feedback, setFeedback] = useState("");
-  const selectedOutPlayerId = live.managedTeam.active.some((player) => player.id === outPlayerId)
-    ? outPlayerId : live.managedTeam.active[0]?.id ?? "";
+  const selectedOutPlayerId = injury && live.managedTeam.active.some((player) => player.id === live.pause?.playerId)
+    ? live.pause?.playerId ?? ""
+    : live.managedTeam.active.some((player) => player.id === outPlayerId) ? outPlayerId : "";
   const selectedInPlayerId = live.managedTeam.reserves.some((player) => player.id === inPlayerId)
-    ? inPlayerId : live.managedTeam.reserves[0]?.id ?? "";
+    ? inPlayerId : "";
   const canSubstitute = live.managedTeam.substitutions < live.managedTeam.maxSubstitutions &&
     live.managedTeam.reserves.length > 0;
 
@@ -59,7 +100,11 @@ export function LiveMatchControls({ busy, live, onAction }: { busy: boolean; liv
       action: "SUBSTITUTE", expectedMinute: live.minute, inPlayerId: selectedInPlayerId,
       ...(!injury && selectedOutPlayerId ? { outPlayerId: selectedOutPlayerId } : {}),
     });
-    if (saved) setFeedback("Substituição confirmada. A partida continua pausada.");
+    if (saved) {
+      setOutPlayerId("");
+      setInPlayerId("");
+      setFeedback("Substituição confirmada. A partida continua pausada.");
+    }
   }
 
   async function saveTactic(event: FormEvent<HTMLFormElement>) {
@@ -75,24 +120,27 @@ export function LiveMatchControls({ busy, live, onAction }: { busy: boolean; liv
         {live.managedTeam.substitutions} de {live.managedTeam.maxSubstitutions} substituições usadas
       </p>
       {injury && <p className={styles.injuryWarning}>{live.pause?.playerName} precisa ser substituído antes de continuar.</p>}
-      <form className={styles.editorForm} onSubmit={substitute}>
+      <form className={`${styles.editorForm} ${styles.substitutionForm}`} onSubmit={substitute}>
         <h3>Substituição</h3>
-        {!injury && (
-          <label>Jogador que sai
-            <select disabled={busy || !canSubstitute} onChange={(event) => setOutPlayerId(event.target.value)} value={selectedOutPlayerId}>
-              {live.managedTeam.active.map((player) => (
-                <option key={player.id} value={player.id}>{player.name} · {player.position} · força {player.overall}</option>
-              ))}
-            </select>
-          </label>
-        )}
-        <label>Jogador que entra
-          <select disabled={busy || !canSubstitute} onChange={(event) => setInPlayerId(event.target.value)} value={selectedInPlayerId}>
-            {live.managedTeam.reserves.map((player) => (
-              <option key={player.id} value={player.id}>{player.name} · {player.position} · força {player.overall}</option>
-            ))}
-          </select>
-        </label>
+        <div className={styles.substitutionLists}>
+          <PlayerPicker
+            disabled={busy || !canSubstitute}
+            legend={injury ? "Jogadores em campo · lesionado selecionado" : "Jogadores em campo · escolha quem sai"}
+            name="outPlayerId"
+            onSelect={setOutPlayerId}
+            players={live.managedTeam.active}
+            readOnly={injury}
+            selectedId={selectedOutPlayerId}
+          />
+          <PlayerPicker
+            disabled={busy || !canSubstitute}
+            legend="Banco de reservas · escolha quem entra"
+            name="inPlayerId"
+            onSelect={setInPlayerId}
+            players={live.managedTeam.reserves}
+            selectedId={selectedInPlayerId}
+          />
+        </div>
         <button disabled={busy || !canSubstitute || !selectedInPlayerId || (!injury && !selectedOutPlayerId)} type="submit">
           {busy ? "Salvando…" : "Confirmar substituição"}
         </button>

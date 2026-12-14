@@ -4,8 +4,12 @@
 partida do treinador é calculada progressivamente no servidor: o relógio, os
 eventos e as decisões são persistidos a cada avanço. Recarregar a página recupera
 o minuto corrente em pausa, sem concluir a partida. As velocidades vão de 0,25×
-a 4× e a execução começa em 0,5×. O modo rápido continua calculando e mostrando
-o resultado completo imediatamente; uma partida encerrada pode ser revista.
+a 4× e a execução começa em 0,5×. Em todas elas, o relógio é animado minuto a
+minuto; velocidades maiores reduzem o intervalo entre os minutos sem saltar a
+numeração. Os avanços continuam agrupados no servidor para respeitar o limite de
+gravações, sem colocar os controles visuais em estado de carregamento. O modo
+rápido continua calculando e mostrando o resultado completo imediatamente; uma
+partida encerrada pode ser revista.
 
 Durante a narração, a tela acompanha simultaneamente os jogos da competição do
 clube comandado. O jogo do treinador fica destacado e qualquer placar abre os
@@ -20,10 +24,12 @@ A simulação pausa antes do segundo tempo, da cobrança de um pênalti do time 
 treinador e após expulsões ou lesões relevantes. O resultado do pênalti só é
 calculado depois da escolha de um atleta em campo. Também é possível pausar em
 qualquer minuto. Substituições e instruções táticas são aplicadas à partida em
-curso por um modal na própria tela; uma lesão exige reposição quando ainda há
-reserva e substituição disponível. O botão de iniciar a rodada seguinte fica
-oculto enquanto houver uma partida em andamento, e **Continuar partida** é a
-ação principal nas pausas.
+curso por um modal na própria tela. A substituição mostra listas separadas de
+jogadores em campo e reservas, com posição e força, e exige a seleção visual de
+quem sai e quem entra; em uma lesão, o jogador que sai já vem identificado. Uma
+lesão exige reposição quando ainda há reserva e substituição disponível. O botão
+de iniciar a rodada seguinte fica oculto enquanto houver uma partida em
+andamento, e **Continuar partida** é a ação principal nas pausas.
 
 O motor simula 90 minutos. Atributos, condição física, moral, tática, mando de
 campo e seed governam as oportunidades e os gols. A sequência registra cartões,

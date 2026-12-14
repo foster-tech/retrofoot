@@ -4,6 +4,7 @@ import { useActionState, useId, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import shell from "@/features/careers/components/career-shell.module.css";
+import { filterMarketPlayers, marketPositionOptions } from "@/features/management/market-filter";
 import { managementMessages } from "@/features/management/presentation";
 
 import { negotiateTransfer } from "./actions";
@@ -21,12 +22,15 @@ export function TransferForm({ gameId, clubId, year, kind, requestKey, players, 
   const referenceId = useId();
   const [result, action, pending] = useActionState(negotiateTransfer, "");
   const [playerId, setPlayerId] = useState(players[0]?.id);
+  const [position, setPosition] = useState("");
   const [fee, setFee] = useState(players[0]?.value ?? "");
   const [salary, setSalary] = useState(players[0]?.salary ?? "");
   const [years, setYears] = useState("3");
   const [partnerId, setPartnerId] = useState(partners[0]?.id);
-  const player = players.find(({ id }) => id === playerId);
   const buy = kind === "buy";
+  const visiblePlayers = buy ? filterMarketPlayers(players, position) : players;
+  const selectedPlayerId = visiblePlayers.some(({ id }) => id === playerId) ? playerId : visiblePlayers[0]?.id;
+  const player = visiblePlayers.find(({ id }) => id === selectedPlayerId);
   if (!player) return null;
 
   function changePlayer(id: string) {
@@ -35,6 +39,13 @@ export function TransferForm({ gameId, clubId, year, kind, requestKey, players, 
     setPlayerId(id);
     setFee(next.value);
     setSalary(next.salary);
+  }
+
+  function changePosition(nextPosition: string) {
+    setPosition(nextPosition);
+    const filtered = filterMarketPlayers(players, nextPosition);
+    const next = filtered.find(({ id }) => id === playerId) ?? filtered[0];
+    if (next && next.id !== playerId) changePlayer(next.id);
   }
 
   return (
@@ -47,8 +58,12 @@ export function TransferForm({ gameId, clubId, year, kind, requestKey, players, 
       <input name="requestKey" type="hidden" value={requestKey} />
       <fieldset disabled={pending} className={styles.fields}>
         <legend className={shell.statusText}>Dados da proposta</legend>
-        <label>Jogador<select name="playerId" value={playerId} onChange={(event) => changePlayer(event.target.value)}>
-          {players.map((option) => <option key={option.id} value={option.id}>{option.name}{option.club ? ` · ${option.club}` : ""}</option>)}
+        {buy && <label>Filtrar por posição<select value={position} onChange={(event) => changePosition(event.target.value)}>
+          <option value="">Todas as posições</option>
+          {marketPositionOptions(players).map((option) => <option key={option} value={option}>{option}</option>)}
+        </select></label>}
+        <label>Jogador<select name="playerId" value={selectedPlayerId} onChange={(event) => changePlayer(event.target.value)}>
+          {visiblePlayers.map((option) => <option key={option.id} value={option.id}>{option.name}{option.club ? ` · ${option.club}` : ""}</option>)}
         </select></label>
         {!buy && <label>Clube comprador<select name="partnerId" value={partnerId} onChange={(event) => setPartnerId(event.target.value)}>
           {partners.map((club) => <option key={club.id} value={club.id}>{club.name} · Série {club.currentDivision}</option>)}
