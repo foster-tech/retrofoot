@@ -18,7 +18,10 @@ identificação visual para gols, cartões e lesões. Os detalhes da partida
 selecionada ficam antes da lista; cada linha da rodada mantém à direita o último
 lance ocorrido naquele jogo. O relógio da rodada fica centralizado e destacado.
 Os detalhes também informam os ingressos vendidos e a receita de bilheteria
-registrada para o clube mandante.
+registrada para o clube mandante. Com o som ligado, gols e pênaltis convertidos
+do clube treinado recebem um tom curto, enquanto uma expulsão do próprio time
+recebe dois apitos. Os efeitos são sintetizados localmente pelo navegador,
+tocam apenas uma vez por evento e podem ser desligados nos controles da partida.
 
 A simulação pausa antes do segundo tempo, da cobrança de um pênalti do time do
 treinador e após expulsões ou lesões relevantes. O resultado do pênalti só é

@@ -27,6 +27,12 @@ Alterar entitlement não modifica carreiras existentes: apenas novas carreiras
 Premium dependem do estado atual. Nenhuma operação financeira ou configuração de
 produção é executada pelos scripts do repositório.
 
+Durante testes controlados, `PREMIUM_TEST_MODE=true` libera o mesmo seletor de
+clubes A–D para qualquer usuário sem alterar seu entitlement. Nesse modo, a rota
+de checkout fica bloqueada para evitar cobrança acidental. O valor padrão é
+`false`; remover ou desativar o flag restaura integralmente a exigência de
+assinatura.
+
 ## Configuração
 
 Copie `.env.example`, gere `BETTER_AUTH_SECRET` com `openssl rand -base64 32` e

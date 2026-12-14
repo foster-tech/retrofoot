@@ -1,4 +1,5 @@
 import { authenticatedUserId } from "@/features/auth/session";
+import { canCreatePremiumCareer, premiumTestModeEnabled } from "@/features/billing/premium-access";
 import { createCareer, CareerRuleError, listCareers } from "@/features/careers/service";
 import { createCareerSchema } from "@/features/careers/validation";
 import { authorizeGameWrite, readGameJson } from "@/features/careers/write-request";
@@ -12,7 +13,14 @@ export async function GET(request: Request) {
     listCareers(database, userId),
     database.user.findUnique({ where: { id: userId }, select: { entitlement: true } }),
   ]);
-  return Response.json({ careers, entitlement: user?.entitlement ?? "FREE" });
+  const entitlement = user?.entitlement ?? "FREE";
+  const premiumTestMode = premiumTestModeEnabled();
+  return Response.json({
+    careers,
+    entitlement,
+    premiumAccess: canCreatePremiumCareer(entitlement, premiumTestMode),
+    premiumTestMode,
+  });
 }
 
 export async function POST(request: Request) {
