@@ -29,6 +29,11 @@ calculado depois da escolha de um atleta em campo. Também é possível pausar e
 qualquer minuto. No intervalo, ajustes são opcionais: **Continuar partida**
 retoma diretamente o segundo tempo. A pausa salva no servidor é a referência
 para os controles da tela, inclusive quando outra atualização alterou o minuto.
+Expulsões e lesões ocorridas aos 90 minutos são registradas, mas não criam uma
+pausa depois do apito final. Um pênalti aos 90 minutos ainda aguarda a escolha
+do cobrador e encerra a rodada imediatamente após a cobrança. Partidas antigas
+salvas com uma pausa terminal de expulsão ou lesão são finalizadas ao reabrir a
+tela, com uma ação manual de encerramento disponível como alternativa.
 Substituições e instruções táticas são aplicadas à partida em
 curso por um modal na própria tela. A substituição mostra listas separadas de
 jogadores em campo e reservas, com posição e força, e exige a seleção visual de

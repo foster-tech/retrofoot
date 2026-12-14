@@ -18,16 +18,16 @@ const positions = [
   "WINGER", "WINGER", "FORWARD", "FORWARD",
 ] as const;
 
-function roster(team: string): MatchPlayer[] {
+function roster(team: string, fitness = 90): MatchPlayer[] {
   return positions.map((position, index) => ({
     position, id: `${team}-${index}`, name: `${team} ${index}`,
-    overall: 65, fitness: 90, morale: 55, available: true,
+    overall: 65, fitness, morale: 55, available: true,
   }));
 }
 
-function match() {
-  const home = roster("home");
-  const away = roster("away");
+function match(fitness = 90) {
+  const home = roster("home", fitness);
+  const away = roster("away", fitness);
   return createLiveMatch(selectLineup(home, away), selectLineup(away, home));
 }
 
@@ -97,4 +97,74 @@ test("só resolve o pênalti depois que o treinador escolhe o cobrador", () => {
   const penalty = resolved.events.find((event) => event.type === "PENALTY");
   assert.equal(penalty?.playerId, taker.id);
   assert.equal(resolved.pause, null);
+});
+
+test("não pausa após expulsão ou lesão ocorrida no minuto final", () => {
+  const redCardState = match();
+  redCardState.minute = 89;
+  redCardState.halftimeCompleted = true;
+  redCardState.home.booked = redCardState.home.active.map(({ player }) => player.id);
+  const afterRedCard = advanceLiveMatch(redCardState, {
+    managedSide: "home", maxSubstitutions: 5, minutes: 1, seed: "final-RED_CARD-51",
+  });
+  assert.equal(afterRedCard.minute, 90);
+  assert.ok(afterRedCard.events.some((event) =>
+    event.minute === 90 && event.side === "home" && event.type === "RED_CARD",
+  ));
+  assert.equal(afterRedCard.pause, null);
+
+  const injuryState = match(0);
+  injuryState.minute = 89;
+  injuryState.halftimeCompleted = true;
+  const afterInjury = advanceLiveMatch(injuryState, {
+    managedSide: "home", maxSubstitutions: 5, minutes: 1, seed: "final-INJURY-54",
+  });
+  assert.equal(afterInjury.minute, 90);
+  assert.ok(afterInjury.events.some((event) =>
+    event.minute === 90 && event.side === "home" && event.type === "INJURY",
+  ));
+  assert.equal(afterInjury.pause, null);
+});
+
+test("recupera expulsão ou lesão já pausada aos 90 minutos", () => {
+  const redCardState = match();
+  redCardState.minute = 90;
+  redCardState.halftimeCompleted = true;
+  redCardState.pause = {
+    kind: "RED_CARD", minute: 90, side: "home", playerId: "home-1",
+    playerName: "home 1", message: "Expulsão.",
+  };
+  assert.equal(resumeLiveMatch(redCardState, 5).pause, null);
+
+  const state = match();
+  state.minute = 90;
+  state.halftimeCompleted = true;
+  const injured = state.home.active.shift()?.player;
+  assert.ok(injured);
+  state.pause = {
+    kind: "INJURY", minute: 90, side: "home", playerId: injured.id,
+    playerName: injured.name, message: "Lesão.",
+  };
+
+  const recovered = resumeLiveMatch(state, 5);
+  assert.equal(recovered.pause, null);
+  assert.equal(recovered.home.statistics.substitutions, 0);
+});
+
+test("mantém a escolha do cobrador para pênalti no minuto final", () => {
+  const state = match();
+  state.minute = 89;
+  state.halftimeCompleted = true;
+  const paused = advanceLiveMatch(state, {
+    managedSide: "home", maxSubstitutions: 5, minutes: 1, seed: "final-PENALTY-1559",
+  });
+  assert.equal(paused.minute, 90);
+  assert.equal(paused.pause?.kind, "PENALTY");
+  assert.throws(() => resumeLiveMatch(paused, 5), LiveMatchRuleError);
+
+  const taker = paused.home.active.at(-1)?.player;
+  assert.ok(taker);
+  const resolved = resolveLivePenalty(paused, { managedSide: "home", playerId: taker.id, seed: "final" });
+  assert.equal(resolved.pause, null);
+  assert.ok(resolved.events.some((event) => event.minute === 90 && event.type === "PENALTY"));
 });

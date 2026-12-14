@@ -254,6 +254,12 @@ export function RoundScreen({ gameId }: { gameId: string }) {
       return;
     }
     if (live.pause?.kind === "PENALTY") return;
+    if (live.minute >= matchMinutes) {
+      setPlaying(false);
+      const finished = await performLiveAction({ action: "RESUME", expectedMinute: live.minute });
+      if (!finished) setPlaying(false);
+      return;
+    }
     if (live.pause) {
       setPlaying(false);
       const resumed = await performLiveAction({ action: "RESUME", expectedMinute: live.minute }, true);
@@ -262,6 +268,13 @@ export function RoundScreen({ gameId }: { gameId: string }) {
       setPlaying(true);
     }
   }
+
+  const liveMinute = round?.live?.minute;
+  const livePauseKind = round?.live?.pause?.kind;
+  useEffect(() => {
+    if (liveMinute === undefined || liveMinute < matchMinutes || livePauseKind === "PENALTY" || liveRequest.current) return;
+    void performLiveAction({ action: "RESUME", expectedMinute: liveMinute });
+  }, [liveMinute, livePauseKind, performLiveAction]);
 
   async function advance(narrated: boolean) {
     if (!round || busy) return;
@@ -315,7 +328,10 @@ export function RoundScreen({ gameId }: { gameId: string }) {
   }
 
   const livePause = minute >= targetMinute ? round?.live?.pause : null;
-  const visiblePauseMessage = livePause?.message ?? pauseMessage;
+  const terminalRecovery = liveMinute !== undefined && liveMinute >= matchMinutes && livePauseKind !== "PENALTY";
+  const visiblePauseMessage = terminalRecovery
+    ? "A partida terminou. Finalize a rodada para iniciar o próximo jogo."
+    : livePause?.message ?? pauseMessage;
   const livePlayback = Boolean(round?.live || settlingLive);
   const visiblyPlaying = playing && !livePause;
 
@@ -351,10 +367,12 @@ export function RoundScreen({ gameId }: { gameId: string }) {
               <>
                 {visiblyPlaying ? (
                   <button className={styles.playbackAction} disabled={liveBusy} onClick={() => { setPlaying(false); setPauseMessage("Você pausou a partida. Faça ajustes ou continue quando quiser."); }} type="button">Pausar partida</button>
-                ) : livePause?.kind !== "PENALTY" && minute < matchMinutes && (
-                  <button className={`${styles.continueButton} ${styles.playbackAction}`} disabled={liveBusy} onClick={() => void continueLive()} type="button">Continuar partida</button>
+                ) : livePause?.kind !== "PENALTY" && (minute < matchMinutes || terminalRecovery) && (
+                  <button className={`${styles.continueButton} ${styles.playbackAction}`} disabled={liveBusy} onClick={() => void continueLive()} type="button">
+                    {terminalRecovery ? "Finalizar partida" : "Continuar partida"}
+                  </button>
                 )}
-                {round.live && <button disabled={liveBusy} onClick={openLineup} type="button">Alterar equipe</button>}
+                {round.live && !terminalRecovery && <button disabled={liveBusy} onClick={openLineup} type="button">Alterar equipe</button>}
               </>
             ) : minute < matchMinutes ? (
               <>
@@ -390,6 +408,8 @@ export function RoundScreen({ gameId }: { gameId: string }) {
               </div>
               {livePause?.kind === "PENALTY" && round.live ? (
                 <PenaltyChoice busy={liveBusy} live={round.live} onAction={performLiveAction} />
+              ) : round.live && terminalRecovery ? (
+                <button className={shell.button} disabled={liveBusy} onClick={() => void continueLive()} type="button">Finalizar partida</button>
               ) : round.live && (
                 <button className={shell.button} disabled={liveBusy} onClick={openLineup} type="button">Fazer ajustes</button>
               )}
