@@ -13,6 +13,26 @@ function badgeLetters(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 }
 
+function TeamBadge({ away = false, position, shortName }: {
+  away?: boolean;
+  position: NonNullable<Snapshot["nextPositions"]>["home"];
+  shortName: string;
+}) {
+  return (
+    <div className={styles.teamIdentity}>
+      <span className={`${styles.badge} ${away ? styles.awayBadge : ""}`} aria-hidden="true">{badgeLetters(shortName)}</span>
+      {position && (
+        <span
+          aria-label={`${position.rank}ª posição${position.group ? ` no grupo ${position.group}` : ""}`}
+          className={styles.teamPosition}
+        >
+          {position.rank}º{position.group ? ` · Gr. ${position.group}` : ""}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function CareerDashboard({ career, dashboard }: { career: CareerContext; dashboard: Snapshot | null }) {
   const root = `/carreiras/${career.id}`;
   const club = career.club;
@@ -33,13 +53,13 @@ export function CareerDashboard({ career, dashboard }: { career: CareerContext; 
             {next ? (
               <div className={styles.teams}>
                 <div className={styles.team}>
-                  <span className={styles.badge} aria-hidden="true">{badgeLetters(next.homeClub.shortName)}</span>
-                  <div><span>Mandante</span><strong>{next.homeClub.name}</strong></div>
+                  <TeamBadge position={dashboard.nextPositions?.home ?? null} shortName={next.homeClub.shortName} />
+                  <div className={styles.teamName}><span>Mandante</span><strong>{next.homeClub.name}</strong></div>
                 </div>
                 <span className={styles.versus} aria-hidden="true">×</span>
                 <div className={styles.team}>
-                  <span className={`${styles.badge} ${styles.awayBadge}`} aria-hidden="true">{badgeLetters(next.awayClub.shortName)}</span>
-                  <div><span>Visitante</span><strong>{next.awayClub.name}</strong></div>
+                  <TeamBadge away position={dashboard.nextPositions?.away ?? null} shortName={next.awayClub.shortName} />
+                  <div className={styles.teamName}><span>Visitante</span><strong>{next.awayClub.name}</strong></div>
                 </div>
               </div>
             ) : <p className={styles.emptyMatch}>{career.season.calendarStartRound === null ? "Jogue a primeira rodada para iniciar o calendário." : "Sem partidas agendadas para o clube."}</p>}

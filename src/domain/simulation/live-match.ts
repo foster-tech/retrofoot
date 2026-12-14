@@ -237,7 +237,7 @@ export function advanceLiveMatch(state: LiveMatchState, input: {
   const next = cloneState(state);
   if (next.pause || next.minute >= matchMinutes) return next;
   if (next.minute === 45 && !next.halftimeCompleted) {
-    next.pause = { kind: "HALFTIME", minute: 45, message: "Intervalo. Faça os ajustes antes do segundo tempo." };
+    next.pause = { kind: "HALFTIME", minute: 45, message: "Intervalo. Faça ajustes se quiser ou continue para o segundo tempo." };
     return next;
   }
   const target = Math.min(matchMinutes, next.minute + Math.max(1, Math.min(8, input.minutes)));
@@ -270,7 +270,7 @@ export function advanceLiveMatch(state: LiveMatchState, input: {
     attempt(next, "home", minute, homeRatings.attack - awayRatings.defense, random);
     attempt(next, "away", minute, awayRatings.attack - homeRatings.defense, random);
     if (minute === 45 && !next.halftimeCompleted) {
-      next.pause = { kind: "HALFTIME", minute, message: "Intervalo. Faça os ajustes antes do segundo tempo." };
+      next.pause = { kind: "HALFTIME", minute, message: "Intervalo. Faça ajustes se quiser ou continue para o segundo tempo." };
       return next;
     }
   }

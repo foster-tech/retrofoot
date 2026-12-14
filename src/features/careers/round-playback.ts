@@ -24,7 +24,7 @@ export type PlaybackPause = { key: string; message: string; halftime: boolean };
 
 export function pauseAtMinute(match: PlayedMatch, managedClubId: string | null, minute: number): PlaybackPause | null {
   if (minute === 45) {
-    return { key: "HALFTIME:45", message: "Intervalo. Revise o time antes do segundo tempo.", halftime: true };
+    return { key: "HALFTIME:45", message: "Intervalo. Faça ajustes se quiser ou continue para o segundo tempo.", halftime: true };
   }
   const managedSide = match.homeClub.id === managedClubId ? "home" : match.awayClub.id === managedClubId ? "away" : null;
   const event = match.events.find((entry) => entry.minute === minute && (

@@ -238,7 +238,9 @@ export async function updateLiveRound(
     if (!current) throw new LiveRoundError("Não há partida em andamento.", "NO_LIVE_ROUND");
     const season = await transaction.season.findUnique({ where: { id: current.seasonId } });
     if (!season || season.status !== SeasonStatus.ACTIVE) throw new LiveRoundError("Temporada indisponível.", "NOT_FOUND");
-    if (input.expectedMinute !== current.managed.match.minute) return liveRoundView(transaction, game, season, current);
+    if (input.expectedMinute !== current.managed.match.minute && input.action !== "RESUME") {
+      return liveRoundView(transaction, game, season, current);
+    }
 
     try {
       const match = (() => {

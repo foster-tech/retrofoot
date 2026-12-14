@@ -40,6 +40,9 @@ test("avança progressivamente e pausa no intervalo antes do segundo tempo", () 
   assert.equal(state.pause?.kind, "HALFTIME");
 
   state = resumeLiveMatch(state, 5);
+  assert.equal(state.pause, null);
+  assert.equal(state.halftimeCompleted, true);
+  assert.equal(state.home.statistics.substitutions, 0);
   state = advanceLiveMatch(state, { managedSide: null, maxSubstitutions: 5, minutes: 1, seed: "halftime" });
   assert.equal(state.minute, 46);
 });

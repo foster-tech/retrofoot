@@ -52,6 +52,7 @@ test("creates and advances an idempotent Free career", async () => {
   assert.ok(initialContext);
   const initialDashboard = await readCareerDashboard(database, initialContext);
   assert.equal(initialDashboard?.next?.round, 1);
+  assert.equal(initialDashboard?.nextPositions, null);
   assert.equal(initialDashboard?.position, null);
   const initialClub = await database.gameClub.findUniqueOrThrow({ where: { id: clubId } });
   const expansion = nextStadiumExpansion(initialClub.stadiumCapacity);
@@ -119,6 +120,8 @@ test("creates and advances an idempotent Free career", async () => {
   assert.ok(currentContext);
   const dashboard = await readCareerDashboard(database, currentContext);
   assert.equal(dashboard?.next?.round, 2);
+  assert.ok(dashboard?.nextPositions?.home);
+  assert.ok(dashboard?.nextPositions?.away);
   assert.equal(dashboard?.position?.played, 1);
   assert.equal(dashboard?.balance, account.budgetCents);
   assert.ok(dashboard?.news.some(({ category }) => category === "Resultado"));

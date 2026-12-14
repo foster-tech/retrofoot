@@ -115,6 +115,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
       if (saved.live?.pause) {
         setSelectedMatch(saved.live.managedFixtureId);
         setPauseMessage("");
+        if (action.action === "RESUME") setPlaying(false);
       } else if (!saved.live) {
         setPauseMessage("");
         if (automaticTick) setSettlingLive(true);
@@ -200,7 +201,9 @@ export function RoundScreen({ gameId }: { gameId: string }) {
     }
     if (live.pause?.kind === "PENALTY") return;
     if (live.pause) {
-      await performLiveAction({ action: "RESUME", expectedMinute: live.minute }, true);
+      setPlaying(false);
+      const resumed = await performLiveAction({ action: "RESUME", expectedMinute: live.minute }, true);
+      if (!resumed) setPlaying(false);
     } else {
       setPlaying(true);
     }
@@ -256,6 +259,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
   const livePause = minute >= targetMinute ? round?.live?.pause : null;
   const visiblePauseMessage = livePause?.message ?? pauseMessage;
   const livePlayback = Boolean(round?.live || settlingLive);
+  const visiblyPlaying = playing && !livePause;
 
   return (
     <div className={styles.screen} aria-busy={busy || liveBusy}>
@@ -287,7 +291,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
           <div className={styles.playbackControls}>
             {livePlayback ? (
               <>
-                {playing ? (
+                {visiblyPlaying ? (
                   <button className={styles.playbackAction} disabled={liveBusy} onClick={() => { setPlaying(false); setPauseMessage("Você pausou a partida. Faça ajustes ou continue quando quiser."); }} type="button">Pausar partida</button>
                 ) : livePause?.kind !== "PENALTY" && minute < matchMinutes && (
                   <button className={`${styles.continueButton} ${styles.playbackAction}`} disabled={liveBusy} onClick={() => void continueLive()} type="button">Continuar partida</button>
