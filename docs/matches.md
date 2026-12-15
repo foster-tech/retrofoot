@@ -39,11 +39,15 @@ salvas com uma pausa terminal de expulsão ou lesão são finalizadas ao reabrir
 tela, com uma ação manual de encerramento disponível como alternativa.
 Substituições e instruções táticas são aplicadas à partida em
 curso por um modal na própria tela. A substituição mostra listas separadas de
-jogadores em campo e reservas, com posição e força, e exige a seleção visual de
-quem sai e quem entra; em uma lesão, o jogador que sai já vem identificado. Uma
-lesão exige reposição quando ainda há reserva e substituição disponível. O botão
-de iniciar a rodada seguinte fica oculto enquanto houver uma partida em
-andamento, e **Continuar partida** é a ação principal nas pausas.
+jogadores em campo e reservas, com posição, força e **Fôlego**, e exige a seleção
+visual de quem sai e quem entra; em uma lesão, o jogador que sai já vem
+identificado. O Fôlego parte da condição física do atleta e cai conforme os
+minutos disputados e a intensidade das instruções. O treinador também pode
+trocar a formação durante a pausa, desde que a distribuição dos atletas em campo
+seja compatível; após expulsões, a validação aceita a equipe reduzida. Uma lesão
+exige reposição quando ainda há reserva e substituição disponível. O botão de
+iniciar a rodada seguinte fica oculto enquanto houver uma partida em andamento,
+e **Continuar partida** é a ação principal nas pausas.
 
 O motor simula 90 minutos. Atributos, condição física, moral, tática, mando de
 campo e seed governam as oportunidades e os gols. A sequência registra cartões,

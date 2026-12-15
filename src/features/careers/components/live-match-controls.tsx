@@ -2,8 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 
-import type { MatchPlayer } from "@/domain/simulation/lineups";
-import type { RoundView } from "@/features/careers/round-types";
+import {
+  fitsLiveFormation,
+  formations,
+  type Formation,
+  type MatchPlayer,
+} from "@/domain/simulation/lineups";
+import type { LiveMatchPlayer, RoundView } from "@/features/careers/round-types";
 
 import styles from "./round-screen.module.css";
 
@@ -11,7 +16,12 @@ type LiveRound = NonNullable<RoundView["live"]>;
 
 export type LiveUiAction =
   | { action: "SUBSTITUTE"; expectedMinute: number; inPlayerId: string; outPlayerId?: string }
-  | { action: "TACTIC"; expectedMinute: number; tactic: LiveRound["managedTeam"]["tactic"] }
+  | {
+    action: "TACTIC";
+    expectedMinute: number;
+    formation: Formation;
+    tactic: LiveRound["managedTeam"]["tactic"];
+  }
   | { action: "PENALTY"; expectedMinute: number; playerId: string };
 
 type SubmitAction = (action: LiveUiAction) => Promise<boolean>;
@@ -22,12 +32,18 @@ const positions = {
   ATTACKING_MIDFIELDER: "Meia-atacante", WINGER: "Ponta", FORWARD: "Atacante",
 } satisfies Record<MatchPlayer["position"], string>;
 
+function staminaLevel(stamina: number) {
+  if (stamina < 45) return "critical";
+  if (stamina < 70) return "warning";
+  return "good";
+}
+
 function PlayerPicker({ disabled, legend, name, onSelect, players, readOnly = false, selectedId }: {
   disabled: boolean;
   legend: string;
   name: string;
   onSelect?: (id: string) => void;
-  players: MatchPlayer[];
+  players: LiveMatchPlayer[];
   readOnly?: boolean;
   selectedId: string;
 }) {
@@ -46,7 +62,13 @@ function PlayerPicker({ disabled, legend, name, onSelect, players, readOnly = fa
                 type="radio"
                 value={player.id}
               />
-              <span><strong>{player.name}</strong><small>{positions[player.position]} · força {player.overall}</small></span>
+              <span>
+                <strong>{player.name}</strong>
+                <small>{positions[player.position]} · força {player.overall}</small>
+                <small className={styles.playerStamina} data-level={staminaLevel(player.stamina)}>
+                  Fôlego {player.stamina}%
+                </small>
+              </span>
             </label>
           </li>
         ))}
@@ -68,7 +90,9 @@ export function PenaltyChoice({ busy, live, onAction }: { busy: boolean; live: L
       <label>Escolha o cobrador
         <select disabled={busy} onChange={(event) => setPlayerId(event.target.value)} value={selectedPlayerId}>
           {live.managedTeam.active.map((player) => (
-            <option key={player.id} value={player.id}>{player.name} · {positions[player.position]} · força {player.overall}</option>
+            <option key={player.id} value={player.id}>
+              {player.name} · {positions[player.position]} · força {player.overall} · fôlego {player.stamina}%
+            </option>
           ))}
         </select>
       </label>
@@ -84,6 +108,7 @@ export function LiveMatchControls({ busy, live, onAction }: { busy: boolean; liv
   const [outPlayerId, setOutPlayerId] = useState("");
   const [inPlayerId, setInPlayerId] = useState("");
   const [tactic, setTactic] = useState(live.managedTeam.tactic);
+  const [formation, setFormation] = useState(live.managedTeam.formation);
   const [feedback, setFeedback] = useState("");
   const selectedOutPlayerId = injury && live.managedTeam.active.some((player) => player.id === live.pause?.playerId)
     ? live.pause?.playerId ?? ""
@@ -92,6 +117,10 @@ export function LiveMatchControls({ busy, live, onAction }: { busy: boolean; liv
     ? inPlayerId : "";
   const canSubstitute = live.managedTeam.substitutions < live.managedTeam.maxSubstitutions &&
     live.managedTeam.reserves.length > 0;
+  const formationFits = fitsLiveFormation(
+    live.managedTeam.active.map((player) => player.position),
+    formation,
+  );
 
   async function substitute(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -110,8 +139,8 @@ export function LiveMatchControls({ busy, live, onAction }: { busy: boolean; liv
   async function saveTactic(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFeedback("");
-    const saved = await onAction({ action: "TACTIC", expectedMinute: live.minute, tactic });
-    if (saved) setFeedback("Estratégia atualizada para os próximos lances.");
+    const saved = await onAction({ action: "TACTIC", expectedMinute: live.minute, formation, tactic });
+    if (saved) setFeedback("Formação e estratégia atualizadas para os próximos lances.");
   }
 
   return (
@@ -149,6 +178,20 @@ export function LiveMatchControls({ busy, live, onAction }: { busy: boolean; liv
 
       <form className={styles.editorForm} onSubmit={saveTactic}>
         <h3>Estratégia</h3>
+        <label>Formação
+          <select
+            disabled={busy}
+            onChange={(event) => setFormation(event.target.value as Formation)}
+            value={formation}
+          >
+            {formations.map((value) => <option key={value}>{value}</option>)}
+          </select>
+        </label>
+        {!formationFits && (
+          <p className={styles.formationWarning} role="alert">
+            A distribuição atual não cabe nessa formação. Faça as substituições necessárias antes de salvar.
+          </p>
+        )}
         <label>Estilo
           <select disabled={busy} onChange={(event) => setTactic((current) => ({ ...current, style: event.target.value as typeof current.style }))} value={tactic.style}>
             <option value="ATTACKING">Ofensivo</option>
@@ -163,7 +206,7 @@ export function LiveMatchControls({ busy, live, onAction }: { busy: boolean; liv
         <label>Ritmo · {tactic.tempo}
           <input disabled={busy} max={100} min={0} onChange={(event) => setTactic((current) => ({ ...current, tempo: Number(event.target.value) }))} type="range" value={tactic.tempo} />
         </label>
-        <button disabled={busy} type="submit">Salvar estratégia</button>
+        <button disabled={busy || !formationFits} type="submit">Salvar estratégia</button>
       </form>
       {feedback && <p className={styles.editorFeedback} role="status">{feedback}</p>}
     </div>

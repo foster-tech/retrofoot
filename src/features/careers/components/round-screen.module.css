@@ -73,6 +73,7 @@
 .editorForm button:disabled { opacity: .55; cursor: not-allowed; }
 .editorForm input { accent-color: var(--accent); }
 .editorFeedback { color: var(--accent); }
+.formationWarning { color: #ffd59a; font-size: .78rem; line-height: 1.35; }
 .substitutionLists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .playerPicker { min-width: 0; padding: .65rem; border: 1px solid var(--line); }
 .playerPicker legend { padding: 0 .35rem; color: var(--muted); font-size: .78rem; }
@@ -83,6 +84,9 @@
 .playerOption > span { min-width: 0; display: grid; gap: .15rem; }
 .playerOption strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .playerOption small { color: var(--muted); font-size: .72rem; }
+.playerStamina[data-level="good"] { color: var(--accent); }
+.playerStamina[data-level="warning"] { color: #ffd36b; }
+.playerStamina[data-level="critical"] { color: #ff8a80; font-weight: 800; }
 .playerOption:has(input:disabled) { cursor: default; }
 
 @media (max-width: 600px) {
