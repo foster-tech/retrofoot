@@ -7,6 +7,7 @@ import {
   advanceCareerRound,
   CareerRuleError,
   createCareer,
+  deleteCareer,
   getLatestRound,
   listCareers,
 } from "../../src/features/careers/service";
@@ -145,6 +146,15 @@ test("creates and advances an idempotent Free career", async () => {
     }),
     (error: unknown) => error instanceof CareerRuleError && error.code === "FORBIDDEN",
   );
+
+  await assert.rejects(
+    deleteCareer(database, "another-user", first.id),
+    (error: unknown) => error instanceof CareerRuleError && error.code === "NOT_FOUND",
+  );
+  assert.equal(await database.game.count({ where: { id: first.id } }), 1);
+  assert.deepEqual(await deleteCareer(database, user.id, first.id), { id: first.id });
+  assert.equal(await database.game.count({ where: { id: first.id } }), 0);
+  assert.equal(await database.player.count({ where: { gameId: first.id } }), 0);
 });
 
 test("contabiliza o limite de escrita por conta em paralelo e abre uma nova janela", async () => {

@@ -12,6 +12,8 @@ export const createCareerSchema = z.discriminatedUnion("tier", [
     .strict(),
 ]);
 
+export const deleteCareerSchema = z.object({ id: z.string().trim().min(1).max(64) }).strict();
+
 export const advanceCareerSchema = z
   .object({
     idempotencyKey: z.string().trim().min(8).max(120),

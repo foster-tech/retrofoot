@@ -7,3 +7,8 @@
 .form input, .form select { padding: .7rem; border: 1px solid var(--line); color: var(--foreground); background: var(--background); }
 .message { color: var(--accent); }
 .list a { color: var(--accent); text-decoration: underline; text-underline-offset: .2rem; }
+.limit { color: var(--muted); }
+.limitReached { padding: .75rem; border-left: 3px solid var(--danger); color: var(--danger); background: color-mix(in srgb, var(--danger) 9%, transparent); }
+.careerActions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.manager .deleteButton { color: var(--danger); border-color: var(--danger); background: transparent; }
+.manager button:disabled { opacity: .55; cursor: not-allowed; }

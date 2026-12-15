@@ -34,8 +34,8 @@ export class CareerRuleError extends Error {
   }
 }
 
-function maxCareers(): number {
-  const configured = Number.parseInt(process.env.MAX_CAREERS_PER_USER ?? "3", 10);
+export function maximumCareers(value = process.env.MAX_CAREERS_PER_USER): number {
+  const configured = Number.parseInt(value ?? "3", 10);
   return Number.isSafeInteger(configured) && configured > 0 ? configured : 3;
 }
 
@@ -78,7 +78,7 @@ export async function createCareer(
     if (existing) return existing;
 
     const count = await transaction.game.count({ where: { userId, status: GameStatus.ACTIVE } });
-    if (count >= maxCareers()) throw new CareerRuleError("Limite de carreiras atingido.", "LIMIT_REACHED");
+    if (count >= maximumCareers()) throw new CareerRuleError("Limite de carreiras atingido.", "LIMIT_REACHED");
     if (input.tier === "PREMIUM" && !canCreatePremiumCareer(user.entitlement)) {
       throw new CareerRuleError("Assinatura Premium necessária.", "FORBIDDEN");
     }
@@ -128,6 +128,12 @@ export async function createCareer(
     await recordFirstClub(transaction, started, calendar);
     return started;
   }, { timeout: 30_000 });
+}
+
+export async function deleteCareer(database: PrismaClient, userId: string, gameId: string) {
+  const deleted = await database.game.deleteMany({ where: { id: gameId, userId } });
+  if (deleted.count !== 1) throw new CareerRuleError("Carreira não encontrada.", "NOT_FOUND");
+  return { id: gameId };
 }
 
 export async function advanceCareerRound(
