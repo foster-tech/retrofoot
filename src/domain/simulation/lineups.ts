@@ -12,14 +12,17 @@ export const positionGroup = {
   FORWARD: "ATT",
 } as const;
 
-export const formations = ["4-4-2", "4-3-3", "3-5-2"] as const;
+export const formations = ["4-4-2", "4-3-3", "4-2-3-1", "3-5-2", "3-4-3", "5-3-2"] as const;
 export type Formation = (typeof formations)[number];
 type PositionGroup = (typeof positionGroup)[keyof typeof positionGroup];
 
 const requirements = {
   "4-4-2": { GK: 1, DEF: 4, MID: 4, ATT: 2 },
   "4-3-3": { GK: 1, DEF: 4, MID: 3, ATT: 3 },
+  "4-2-3-1": { GK: 1, DEF: 4, MID: 5, ATT: 1 },
   "3-5-2": { GK: 1, DEF: 3, MID: 5, ATT: 2 },
+  "3-4-3": { GK: 1, DEF: 3, MID: 4, ATT: 3 },
+  "5-3-2": { GK: 1, DEF: 5, MID: 3, ATT: 2 },
 } satisfies Record<Formation, Record<PositionGroup, number>>;
 
 const groups = ["GK", "DEF", "MID", "ATT"] as const;
@@ -53,8 +56,17 @@ export function fitsFormation(positions: readonly MatchPlayer["position"][], for
   );
 }
 
+export function fitsLiveFormation(positions: readonly MatchPlayer["position"][], formation: Formation) {
+  return groups.every((group) =>
+    positions.filter((position) => positionGroup[position] === group).length <= requirements[formation][group],
+  );
+}
+
+export const matchRatingWeights = { overall: 0.78, fitness: 0.16, morale: 0.06 } as const;
+
 export function matchRating(player: MatchPlayer) {
-  return player.overall * 0.78 + player.fitness * 0.16 + player.morale * 0.06;
+  return player.overall * matchRatingWeights.overall + player.fitness * matchRatingWeights.fitness +
+    player.morale * matchRatingWeights.morale;
 }
 
 function strength(roster: readonly MatchPlayer[]) {

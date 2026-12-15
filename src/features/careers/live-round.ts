@@ -1,7 +1,9 @@
 import {
   advanceLiveMatch,
   createLiveMatch,
+  liveFormation,
   liveMatchResult,
+  livePlayerStamina,
   LiveMatchRuleError,
   resolveLivePenalty,
   resumeLiveMatch,
@@ -10,6 +12,7 @@ import {
   type LiveMatchState,
   type MatchSide,
 } from "@/domain/simulation/live-match";
+import type { Formation } from "@/domain/simulation/lineups";
 import type { TacticalInput } from "@/domain/simulation/tactics";
 import { GameStatus, Prisma, SeasonStatus, type Game, type PrismaClient, type Season } from "@/generated/prisma/client";
 import { ensureSeasonCalendar } from "@/features/competitions/calendar-store";
@@ -48,7 +51,7 @@ export type LiveRoundAction =
   | { action: "TICK"; expectedMinute: number; minutes: number }
   | { action: "RESUME"; expectedMinute: number }
   | { action: "SUBSTITUTE"; expectedMinute: number; inPlayerId: string; outPlayerId?: string }
-  | { action: "TACTIC"; expectedMinute: number; tactic: TacticalInput }
+  | { action: "TACTIC"; expectedMinute: number; formation: Formation; tactic: TacticalInput }
   | { action: "PENALTY"; expectedMinute: number; playerId: string };
 
 export class LiveRoundError extends Error {
@@ -113,8 +116,12 @@ async function liveRoundView(
       managedFixtureId: live.managed.fixture.id,
       managedSide: live.managed.side,
       managedTeam: {
-        active: current.active.map(({ player }) => player),
-        reserves: current.reserves,
+        active: current.active.map((entry) => ({
+          ...entry.player,
+          stamina: livePlayerStamina(entry, current, live.managed.match.minute),
+        })),
+        reserves: current.reserves.map((player) => ({ ...player, stamina: Math.round(player.fitness) })),
+        formation: liveFormation(current),
         tactic: current.tactic,
         substitutions: current.statistics.substitutions,
         maxSubstitutions: live.managed.fixture.maxSubstitutions,
@@ -258,7 +265,12 @@ export async function updateLiveRound(
             managedSide: current.managed.side,
             maxSubstitutions: current.managed.fixture.maxSubstitutions,
           });
-          case "TACTIC": return updateLiveTactic(current.managed.match, current.managed.side, input.tactic);
+          case "TACTIC": return updateLiveTactic(
+            current.managed.match,
+            current.managed.side,
+            input.tactic,
+            input.formation,
+          );
           case "PENALTY": return resolveLivePenalty(current.managed.match, {
             managedSide: current.managed.side,
             playerId: input.playerId,

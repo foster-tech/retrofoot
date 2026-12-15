@@ -4,13 +4,15 @@ import { test } from "node:test";
 import {
   advanceLiveMatch,
   createLiveMatch,
+  liveFormation,
+  livePlayerStamina,
   LiveMatchRuleError,
   resolveLivePenalty,
   resumeLiveMatch,
   substituteLivePlayer,
   updateLiveTactic,
 } from "../../src/domain/simulation/live-match";
-import { selectLineup, type MatchPlayer } from "../../src/domain/simulation/lineups";
+import { positionGroup, selectLineup, type MatchPlayer } from "../../src/domain/simulation/lineups";
 
 const positions = [
   "GOALKEEPER", "GOALKEEPER", "RIGHT_BACK", "LEFT_BACK", "CENTER_BACK", "CENTER_BACK", "CENTER_BACK",
@@ -60,8 +62,44 @@ test("aplica substituição e tática somente aos próximos lances", () => {
   assert.ok(!state.home.active.some(({ player }) => player.id === leaving.id));
   assert.equal(state.home.statistics.substitutions, 1);
 
-  state = updateLiveTactic(state, "home", { pressing: 70, style: "ATTACKING", tempo: 75 });
+  state = updateLiveTactic(
+    state,
+    "home",
+    { pressing: 70, style: "ATTACKING", tempo: 75 },
+    state.home.formation ?? "4-4-2",
+  );
   assert.deepEqual(state.home.tactic, { pressing: 70, style: "ATTACKING", tempo: 75 });
+});
+
+test("mostra o fôlego atual e considera minutos e intensidade tática", () => {
+  const state = match();
+  const starter = state.home.active[0];
+  assert.equal(livePlayerStamina(starter, state.home, 0), starter.player.fitness);
+
+  const balanced = livePlayerStamina(starter, state.home, 60);
+  state.home.tactic = { pressing: 100, style: "ATTACKING", tempo: 100 };
+  const intense = livePlayerStamina(starter, state.home, 60);
+  assert.ok(balanced < starter.player.fitness);
+  assert.ok(intense < balanced);
+});
+
+test("altera a formação em jogo após uma substituição compatível", () => {
+  let state = advanceLiveMatch(match(), { managedSide: null, maxSubstitutions: 5, minutes: 1, seed: "formation" });
+  const leaving = state.home.active.find(({ player }) => positionGroup[player.position] === "MID")?.player;
+  const entering = state.home.reserves.find((player) => positionGroup[player.position] === "ATT");
+  assert.ok(leaving && entering);
+  state = substituteLivePlayer(state, {
+    managedSide: "home", maxSubstitutions: 5, inPlayerId: entering.id, outPlayerId: leaving.id,
+  });
+  state = updateLiveTactic(state, "home", state.home.tactic, "4-3-3");
+  assert.equal(state.home.formation, "4-3-3");
+  assert.throws(() => updateLiveTactic(state, "home", state.home.tactic, "5-3-2"), LiveMatchRuleError);
+});
+
+test("infere a formação de partidas salvas antes do campo existir", () => {
+  const state = match();
+  state.home.formation = undefined;
+  assert.equal(liveFormation(state.home), "4-4-2");
 });
 
 test("exige e registra o substituto de um lesionado antes de continuar", () => {

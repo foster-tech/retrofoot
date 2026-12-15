@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fitsFormation, selectLineup, type MatchPlayer } from "../../src/domain/simulation/lineups";
+import {
+  fitsFormation,
+  fitsLiveFormation,
+  formations,
+  selectLineup,
+  type Formation,
+  type MatchPlayer,
+} from "../../src/domain/simulation/lineups";
 import { simulateMatch } from "../../src/domain/simulation/match";
 
 const positions = [
@@ -15,6 +22,24 @@ function roster(team: string, overall: number): MatchPlayer[] {
     position, id: `${team}-${index}`, name: `${team} ${index}`, overall, fitness: 90, morale: 55, available: true,
   }));
 }
+
+test("suporta mais formações e aceita equipes reduzidas durante a partida", () => {
+  const formationPositions: Record<Formation, MatchPlayer["position"][]> = {
+    "4-4-2": ["GOALKEEPER", ...Array(4).fill("CENTER_BACK"), ...Array(4).fill("MIDFIELDER"), ...Array(2).fill("FORWARD")],
+    "4-3-3": ["GOALKEEPER", ...Array(4).fill("CENTER_BACK"), ...Array(3).fill("MIDFIELDER"), ...Array(3).fill("FORWARD")],
+    "4-2-3-1": ["GOALKEEPER", ...Array(4).fill("CENTER_BACK"), ...Array(5).fill("MIDFIELDER"), "FORWARD"],
+    "3-5-2": ["GOALKEEPER", ...Array(3).fill("CENTER_BACK"), ...Array(5).fill("MIDFIELDER"), ...Array(2).fill("FORWARD")],
+    "3-4-3": ["GOALKEEPER", ...Array(3).fill("CENTER_BACK"), ...Array(4).fill("MIDFIELDER"), ...Array(3).fill("FORWARD")],
+    "5-3-2": ["GOALKEEPER", ...Array(5).fill("CENTER_BACK"), ...Array(3).fill("MIDFIELDER"), ...Array(2).fill("FORWARD")],
+  };
+
+  assert.deepEqual(formations, ["4-4-2", "4-3-3", "4-2-3-1", "3-5-2", "3-4-3", "5-3-2"]);
+  for (const formation of formations) {
+    assert.equal(fitsFormation(formationPositions[formation], formation), true);
+    assert.equal(fitsLiveFormation(formationPositions[formation].slice(0, -1), formation), true);
+  }
+  assert.equal(fitsLiveFormation(formationPositions["5-3-2"], "4-3-3"), false);
+});
 
 test("uses the same seed and records chronological events with a configurable substitution limit", () => {
   const players = roster("home", 60);

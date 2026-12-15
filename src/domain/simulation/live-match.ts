@@ -1,6 +1,15 @@
 import type { TacticalInput } from "./tactics";
 import { tacticalModifiers } from "./tactics";
-import { type Lineup, type MatchPlayer, matchRating, positionGroup } from "./lineups";
+import {
+  fitsLiveFormation,
+  formations,
+  type Formation,
+  type Lineup,
+  type MatchPlayer,
+  matchRating,
+  matchRatingWeights,
+  positionGroup,
+} from "./lineups";
 import { seededRandom } from "./random";
 import { matchMinutes, type MatchEvent, type MatchStatistics } from "./match";
 
@@ -12,6 +21,7 @@ export type LiveTeamState = {
   active: ActivePlayer[];
   reserves: MatchPlayer[];
   booked: string[];
+  formation?: Formation;
   tactic: TacticalInput;
   statistics: MatchStatistics[MatchSide];
 };
@@ -43,6 +53,7 @@ function createTeam(lineup: Lineup): LiveTeamState {
     active: lineup.starters.map((player) => ({ player, enteredAt: 0 })),
     reserves: [...lineup.reserves],
     booked: [],
+    formation: lineup.formation,
     tactic: { ...lineup.tactic },
     statistics: {
       goals: 0, shots: 0, onTarget: 0, substitutions: 0,
@@ -68,6 +79,7 @@ function cloneTeam(team: LiveTeamState): LiveTeamState {
     active: team.active.map((entry) => ({ ...entry, player: { ...entry.player } })),
     reserves: team.reserves.map((player) => ({ ...player })),
     booked: [...team.booked],
+    ...(team.formation ? { formation: team.formation } : {}),
     tactic: { ...team.tactic },
     statistics: { ...team.statistics },
   };
@@ -95,6 +107,18 @@ function eventDetails(side: MatchSide, minute: number, player: MatchPlayer) {
 function effectiveRating(entry: ActivePlayer, current: LiveTeamState, minute: number) {
   const modifiers = tacticalModifiers(current.tactic);
   return Math.max(0, matchRating(entry.player) - (minute - entry.enteredAt) * (0.06 + modifiers.fatigue * 0.006));
+}
+
+export function livePlayerStamina(entry: ActivePlayer, current: LiveTeamState, minute: number) {
+  const modifiers = tacticalModifiers(current.tactic);
+  const ratingLoss = Math.max(0, minute - entry.enteredAt) * (0.06 + modifiers.fatigue * 0.006);
+  return Math.round(clamp(entry.player.fitness - ratingLoss / matchRatingWeights.fitness, 0, 100));
+}
+
+export function liveFormation(current: LiveTeamState): Formation {
+  if (current.formation && formations.includes(current.formation)) return current.formation;
+  const positions = current.active.map(({ player }) => player.position);
+  return formations.find((formation) => fitsLiveFormation(positions, formation)) ?? "4-4-2";
 }
 
 function ratings(current: LiveTeamState, side: MatchSide, minute: number) {
@@ -292,8 +316,17 @@ export function resumeLiveMatch(state: LiveMatchState, maxSubstitutions = Number
   return next;
 }
 
-export function updateLiveTactic(state: LiveMatchState, side: MatchSide, tactic: TacticalInput) {
+export function updateLiveTactic(
+  state: LiveMatchState,
+  side: MatchSide,
+  tactic: TacticalInput,
+  formation: Formation,
+) {
   const next = cloneState(state);
+  if (!fitsLiveFormation(next[side].active.map(({ player }) => player.position), formation)) {
+    throw new LiveMatchRuleError("A distribuição dos jogadores em campo não é compatível com essa formação.");
+  }
+  next[side].formation = formation;
   next[side].tactic = { ...tactic };
   return next;
 }

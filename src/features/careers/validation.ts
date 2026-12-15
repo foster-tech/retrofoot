@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formations } from "@/domain/simulation/lineups";
 
 const common = {
   idempotencyKey: z.string().trim().min(8).max(120),
@@ -34,6 +35,7 @@ export const liveRoundActionSchema = z.discriminatedUnion("action", [
   }).strict(),
   z.object({
     action: z.literal("TACTIC"), expectedMinute,
+    formation: z.enum(formations),
     tactic: z.object({
       style: z.enum(["ATTACKING", "BALANCED", "COUNTER_ATTACK", "DEFENSIVE"]),
       pressing: z.number().int().min(0).max(100),
