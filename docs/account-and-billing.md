@@ -11,7 +11,8 @@ enviados pela API da Resend; chaves e URLs são configuradas somente por ambient
 
 - Free: o servidor sorteia uniformemente um clube do catálogo fictício da Série D;
 - Premium: o servidor exige entitlement ativo e aceita qualquer clube A–D;
-- a chave de criação torna retries idempotentes e o limite padrão é 3 saves;
+- a chave de criação torna retries idempotentes e o limite padrão é de 3 carreiras ativas por conta;
+- a interface mostra o uso desse limite e permite excluir definitivamente uma carreira após confirmação explícita;
 - cada avanço usa uma chave idempotente, incrementa a rodada e salva a versão;
 - clube, temporada e rodada são listados sempre com filtro pelo usuário da sessão.
 

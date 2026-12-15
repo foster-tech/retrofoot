@@ -8,6 +8,10 @@ uma fase com tabela e já há partidas disputadas, o card mostra ao lado de cada
 escudo a posição atual do mandante e do visitante; jogos de mata-mata não
 inventam uma colocação.
 
+A lista de carreiras mostra quantas das três vagas da conta estão ocupadas.
+Cada save pode ser excluído por seu proprietário após uma confirmação que
+informa que a operação é permanente; a exclusão libera a vaga imediatamente.
+
 No celular, o menu fica acima do conteúdo. O primeiro link ao navegar por
 teclado leva diretamente ao conteúdo. Tabelas largas ficam em regiões com
 rolagem própria. Os formulários indicam operações em andamento e os erros
