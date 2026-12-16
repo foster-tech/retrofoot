@@ -45,7 +45,10 @@ test("uses the same seed and records chronological events with a configurable su
   const players = roster("home", 60);
   const rivals = roster("away", 60);
   const input = { home: selectLineup(players, rivals), away: selectLineup(rivals, players), maxSubstitutions: 1 };
-  assert.deepEqual(simulateMatch({ ...input, seed: "fixed" }), simulateMatch({ ...input, seed: "fixed" }));
+  const fixed = simulateMatch({ ...input, seed: "fixed" });
+  assert.deepEqual(fixed, simulateMatch({ ...input, seed: "fixed" }));
+  assert.ok(Math.abs((fixed.statistics.home.possession ?? 0) +
+    (fixed.statistics.away.possession ?? 0) - 90) < 0.000_001);
 
   const incidents = new Set<string>();
   for (let index = 0; index < 64; index += 1) {

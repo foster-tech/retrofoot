@@ -12,8 +12,13 @@ import {
   matchSoundForEvent,
   playMatchSound,
 } from "@/features/careers/match-audio";
-import { latestEventAt, matchesForManagedCompetition, scoreAt } from "@/features/careers/round-playback";
-import type { PlayedMatch, RoundView } from "@/features/careers/round-types";
+import {
+  latestEventAt,
+  matchesForManagedCompetition,
+  possessionPercentages,
+  scoreAt,
+} from "@/features/careers/round-playback";
+import type { CareerClubDetails, PlayedMatch, RoundView } from "@/features/careers/round-types";
 import { formatGameMoney } from "@/features/management/presentation";
 
 import { LiveMatchControls, PenaltyChoice, type LiveUiAction } from "./live-match-controls";
@@ -23,6 +28,16 @@ import shell from "./career-shell.module.css";
 type LiveRequestAction = LiveUiAction |
   { action: "TICK"; expectedMinute: number; minutes: number } |
   { action: "RESUME"; expectedMinute: number };
+
+type ClubSummary = PlayedMatch["homeClub"];
+type ClubDetailsState = { club: ClubSummary; data?: CareerClubDetails; error?: string };
+
+const positions = {
+  GOALKEEPER: "Goleiro", RIGHT_BACK: "Lateral direito", LEFT_BACK: "Lateral esquerdo",
+  CENTER_BACK: "Zagueiro", DEFENSIVE_MIDFIELDER: "Volante", MIDFIELDER: "Meio-campista",
+  ATTACKING_MIDFIELDER: "Meia-atacante", WINGER: "Ponta", FORWARD: "Atacante",
+} satisfies Record<CareerClubDetails["players"][number]["position"], string>;
+const playerStatuses = { AVAILABLE: "Disponível", INJURED: "Lesionado", SUSPENDED: "Suspenso" } as const;
 
 function eventText(event: MatchEvent) {
   switch (event.type) {
@@ -72,11 +87,14 @@ export function RoundScreen({ gameId }: { gameId: string }) {
   const [settlingLive, setSettlingLive] = useState(false);
   const [pauseMessage, setPauseMessage] = useState("");
   const [lineupOpen, setLineupOpen] = useState(false);
+  const [clubDetails, setClubDetails] = useState<ClubDetailsState>();
   const retryKey = useRef<string | undefined>(undefined);
   const liveRequest = useRef(false);
+  const clubRequest = useRef(0);
   const audioContext = useRef<AudioContext | null>(null);
   const heardEvents = useRef(new Set<string>());
   const lineupDialog = useRef<HTMLDialogElement>(null);
+  const clubDialog = useRef<HTMLDialogElement>(null);
 
   function ensureMatchAudio(enabled = soundEnabled) {
     if (!enabled) return;
@@ -241,6 +259,28 @@ export function RoundScreen({ gameId }: { gameId: string }) {
     lineupDialog.current?.close();
   }
 
+  async function openClubDetails(club: ClubSummary) {
+    const request = ++clubRequest.current;
+    setPlaying(false);
+    setClubDetails({ club });
+    if (clubDialog.current && !clubDialog.current.open) clubDialog.current.showModal();
+    try {
+      const response = await fetch(`/api/careers/${gameId}/clubs/${club.id}`);
+      if (!response.ok) throw new Error();
+      const data = await response.json() as CareerClubDetails;
+      if (clubRequest.current === request) setClubDetails({ club, data });
+    } catch {
+      if (clubRequest.current === request) {
+        setClubDetails({ club, error: "Não foi possível carregar os dados deste clube." });
+      }
+    }
+  }
+
+  function closeClubDetails() {
+    clubRequest.current += 1;
+    clubDialog.current?.close();
+  }
+
   async function continueLive() {
     ensureMatchAudio();
     if (settlingLive) {
@@ -335,6 +375,10 @@ export function RoundScreen({ gameId }: { gameId: string }) {
     : livePause?.message ?? pauseMessage;
   const livePlayback = Boolean(round?.live || settlingLive);
   const visiblyPlaying = playing && !livePause;
+  const possession = match ? possessionPercentages(match.statistics) : null;
+  const showMatchStatistics = Boolean(match && (
+    minute === matchMinutes || match.id === round?.live?.managedFixtureId
+  ));
 
   return (
     <div className={styles.screen} aria-busy={busy || liveBusy}>
@@ -419,11 +463,37 @@ export function RoundScreen({ gameId }: { gameId: string }) {
 
           <article className={styles.details} aria-label={`Detalhes de ${match.homeClub.name} contra ${match.awayClub.name}`}>
             <div className={styles.detailHeader}>
-              <div><span>{match.homeClub.name}</span><strong>{scoreAt(match, minute, "home")} – {scoreAt(match, minute, "away")}</strong><span>{match.awayClub.name}</span></div>
+              <div>
+                {match.homeClub.id === round.managedClubId
+                  ? <span>{match.homeClub.name}</span>
+                  : <button className={styles.clubDetailButton} onClick={() => void openClubDetails(match.homeClub)} type="button">{match.homeClub.name}</button>}
+                <strong>{scoreAt(match, minute, "home")} – {scoreAt(match, minute, "away")}</strong>
+                {match.awayClub.id === round.managedClubId
+                  ? <span>{match.awayClub.name}</span>
+                  : <button className={styles.clubDetailButton} onClick={() => void openClubDetails(match.awayClub)} type="button">{match.awayClub.name}</button>}
+              </div>
               <p>Detalhes da partida · eventos mais recentes primeiro</p>
             </div>
-            {minute === matchMinutes && (
-              <p className={styles.status}>Finalizações {match.statistics.home.shots} – {match.statistics.away.shots} · No alvo {match.statistics.home.onTarget} – {match.statistics.away.onTarget}</p>
+            {showMatchStatistics && (
+              <section className={styles.matchStatistics} aria-label="Estatísticas da partida">
+                {possession ? <>
+                  <div className={styles.possessionLabels}>
+                    <b>{possession.home}%</b><span>Posse de bola</span><b>{possession.away}%</b>
+                  </div>
+                  <div
+                    aria-label={`${match.homeClub.name} ${possession.home}% de posse; ${match.awayClub.name} ${possession.away}%`}
+                    className={styles.possessionBar}
+                    role="img"
+                  >
+                    <span className={styles.homePossession} style={{ width: `${possession.home}%` }} />
+                    <span className={styles.awayPossession} style={{ width: `${possession.away}%` }} />
+                  </div>
+                </> : <p className={styles.status}>Posse de bola não registrada nesta partida antiga.</p>}
+                <dl className={styles.matchNumbers}>
+                  <div><dt>Finalizações</dt><dd>{match.statistics.home.shots} – {match.statistics.away.shots}</dd></div>
+                  <div><dt>No alvo</dt><dd>{match.statistics.home.onTarget} – {match.statistics.away.onTarget}</dd></div>
+                </dl>
+              </section>
             )}
             {match.attendance !== null && match.gateRevenueCents !== null && (
               <dl className={styles.matchFinance} aria-label="Público e bilheteria da partida">
@@ -490,6 +560,38 @@ export function RoundScreen({ gameId }: { gameId: string }) {
         </header>
         <p className={styles.dialogHelp}>As alterações passam a valer nos próximos lances. Ao fechar, a partida permanece pausada.</p>
         {lineupOpen && round?.live && <LiveMatchControls busy={liveBusy} live={round.live} onAction={performLiveAction} />}
+      </dialog>
+      <dialog
+        aria-labelledby="club-dialog-title"
+        className={`${styles.lineupDialog} ${styles.clubDialog}`}
+        onClose={() => setClubDetails(undefined)}
+        ref={clubDialog}
+      >
+        <header className={styles.dialogHeader}>
+          <div><p>Informações do adversário</p><h2 id="club-dialog-title">{clubDetails?.club.name ?? "Clube"}</h2></div>
+          <button aria-label="Fechar informações do clube" onClick={closeClubDetails} type="button">×</button>
+        </header>
+        {clubDetails?.data ? <>
+          <dl className={styles.clubSummary}>
+            <div><dt>Divisão</dt><dd>Série {clubDetails.data.club.currentDivision}</dd></div>
+            <div><dt>Estádio</dt><dd>{clubDetails.data.club.stadiumCapacity.toLocaleString("pt-BR")} lugares</dd></div>
+            <div><dt>Reputação</dt><dd>{clubDetails.data.club.reputation}</dd></div>
+            <div><dt>Elenco</dt><dd>{clubDetails.data.players.length} jogadores</dd></div>
+          </dl>
+          <p className={styles.dialogHelp}>Consulta em modo somente leitura. Escalação, treino e tática continuam sob controle do clube adversário.</p>
+          <div className={styles.clubRoster} role="region" aria-label={`Elenco de ${clubDetails.data.club.name}`} tabIndex={0}>
+            <table>
+              <thead><tr><th scope="col">Nº</th><th scope="col">Jogador</th><th scope="col">Posição</th><th scope="col">Idade</th><th scope="col">Força</th><th scope="col">Pot.</th><th scope="col">Condição</th><th scope="col">Moral</th><th scope="col">Situação</th></tr></thead>
+              <tbody>{clubDetails.data.players.map((player) => <tr key={player.id}>
+                <td>{player.shirtNumber ?? "–"}</td><th scope="row">{player.name}</th><td>{positions[player.position]}</td>
+                <td>{player.age}</td><td>{player.overall}</td><td>{player.potential}</td><td>{player.fitness}</td>
+                <td>{player.morale}</td><td data-unavailable={player.status !== "AVAILABLE" || undefined}>{playerStatuses[player.status]}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        </> : clubDetails?.error
+          ? <p className={styles.injuryWarning} role="alert">{clubDetails.error}</p>
+          : <p className={styles.dialogHelp} role="status">Carregando informações do clube…</p>}
       </dialog>
     </div>
   );

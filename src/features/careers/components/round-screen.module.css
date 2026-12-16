@@ -44,6 +44,20 @@
 .detailHeader > div { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .75rem; text-align: center; }
 .detailHeader strong { color: var(--accent); font: 800 clamp(1.35rem, 5vw, 2rem)/1 var(--font-mono); white-space: nowrap; }
 .detailHeader p { color: var(--muted); font-size: .8rem; }
+.clubDetailButton { min-width: 0; padding: .25rem; overflow: hidden; color: var(--foreground); background: transparent; border: 0; border-bottom: 1px dashed var(--accent); cursor: pointer; font: inherit; text-overflow: ellipsis; white-space: nowrap; }
+.clubDetailButton:hover { color: var(--accent); }
+.matchStatistics { display: grid; gap: .45rem; padding: .75rem; background: var(--surface); border: 1px solid var(--line); }
+.possessionLabels { display: grid; grid-template-columns: 4rem minmax(0, 1fr) 4rem; align-items: center; gap: .5rem; text-align: center; }
+.possessionLabels b { color: var(--accent); font: 800 1rem/1 var(--font-mono); }
+.possessionLabels b:last-child { color: #63a9ff; }
+.possessionLabels span { color: var(--muted); font-size: .78rem; }
+.possessionBar { height: .85rem; display: flex; overflow: hidden; background: var(--line); border-radius: 999px; }
+.homePossession { background: var(--accent); }
+.awayPossession { background: #63a9ff; }
+.matchNumbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: .15rem; }
+.matchNumbers div { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-top: .45rem; border-top: 1px solid var(--line); }
+.matchNumbers dt { color: var(--muted); font-size: .76rem; }
+.matchNumbers dd { color: var(--foreground); font: 800 .9rem/1 var(--font-mono); }
 .matchFinance { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .65rem; }
 .matchFinance div { display: grid; gap: .2rem; padding: .65rem; background: var(--surface); border: 1px solid var(--line); }
 .matchFinance dt { color: var(--muted); font-size: .75rem; }
@@ -60,6 +74,17 @@
 .dialogHeader h2 { font-size: 1.25rem; }
 .dialogHeader button { width: 44px; height: 44px; color: var(--foreground); background: var(--background); border: 1px solid var(--line); border-radius: 4px; font-size: 1.5rem; cursor: pointer; }
 .dialogHelp { margin: .75rem 0 1rem; color: var(--muted); }
+.clubDialog { width: min(96vw, 76rem); }
+.clubSummary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; margin-top: .85rem; }
+.clubSummary div { display: grid; gap: .2rem; padding: .65rem; background: var(--background); border: 1px solid var(--line); }
+.clubSummary dt { color: var(--muted); font-size: .72rem; }
+.clubSummary dd { color: var(--accent); font: 800 .9rem/1.2 var(--font-mono); }
+.clubRoster { max-height: 55svh; overflow: auto; border: 1px solid var(--line); }
+.clubRoster table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.clubRoster th, .clubRoster td { padding: .55rem; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.clubRoster thead th { position: sticky; top: 0; z-index: 2; color: var(--muted); background: var(--surface); font: 700 .7rem/1.2 var(--font-mono); }
+.clubRoster tbody th { position: sticky; left: 0; z-index: 1; min-width: 10rem; background: var(--background); white-space: normal; }
+.clubRoster td[data-unavailable] { color: #ffd36b; }
 .liveEditor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .editorSummary, .injuryWarning, .editorFeedback { grid-column: 1 / -1; }
 .editorSummary { color: var(--accent); font: 700 .82rem/1.2 var(--font-mono); }
@@ -101,7 +126,9 @@
   .managedMatch small { display: none; }
   .details { padding: .75rem; }
   .detailHeader > div { gap: .4rem; font-size: .82rem; }
+  .matchNumbers { grid-template-columns: minmax(0, 1fr); }
   .lineupDialog { width: 96vw; max-height: 94svh; padding: .75rem; }
+  .clubSummary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .liveEditor { grid-template-columns: minmax(0, 1fr); }
   .substitutionLists { grid-template-columns: minmax(0, 1fr); }
 }
