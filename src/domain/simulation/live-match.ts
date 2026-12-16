@@ -10,6 +10,7 @@ import {
   matchRatingWeights,
   positionGroup,
 } from "./lineups";
+import { chanceCreationFactor, homePossessionShare, possessionControl } from "./possession";
 import { seededRandom } from "./random";
 import { matchMinutes, type MatchEvent, type MatchStatistics } from "./match";
 
@@ -56,7 +57,7 @@ function createTeam(lineup: Lineup): LiveTeamState {
     formation: lineup.formation,
     tactic: { ...lineup.tactic },
     statistics: {
-      goals: 0, shots: 0, onTarget: 0, substitutions: 0,
+      goals: 0, shots: 0, onTarget: 0, possession: 0, substitutions: 0,
       ...(goalkeeperId ? { goalkeeperId } : {}),
     },
   };
@@ -135,6 +136,21 @@ function ratings(current: LiveTeamState, side: MatchSide, minute: number) {
     attack: attack / 9 + modifiers.attack + (side === "home" ? 4 : 0),
     defense: defense / 10 + modifiers.defense,
   };
+}
+
+function control(current: LiveTeamState, side: MatchSide, minute: number) {
+  return possessionControl(current.active.map((entry) => ({
+    position: entry.player.position,
+    rating: effectiveRating(entry, current, minute),
+  })), current.tactic, side === "home");
+}
+
+function restoreMissingPossession(state: LiveMatchState) {
+  const recorded = (state.home.statistics.possession ?? 0) + (state.away.statistics.possession ?? 0);
+  const missingMinutes = Math.max(0, state.minute - recorded);
+  if (!missingMinutes) return;
+  state.home.statistics.possession = (state.home.statistics.possession ?? 0) + missingMinutes / 2;
+  state.away.statistics.possession = (state.away.statistics.possession ?? 0) + missingMinutes / 2;
 }
 
 function removeActive(current: LiveTeamState, playerId: string) {
@@ -219,9 +235,17 @@ function clamp(number: number, minimum: number, maximum: number) {
   return Math.min(maximum, Math.max(minimum, number));
 }
 
-function attempt(state: LiveMatchState, side: MatchSide, minute: number, advantage: number, random: () => number) {
+function attempt(
+  state: LiveMatchState,
+  side: MatchSide,
+  minute: number,
+  advantage: number,
+  creationFactor: number,
+  random: () => number,
+) {
   const current = team(state, side);
-  if (!current.active.length || random() >= clamp(0.122 + advantage * 0.0018, 0.025, 0.26)) return;
+  const chance = clamp(clamp(0.122 + advantage * 0.0018, 0.025, 0.26) * creationFactor, 0.015, 0.32);
+  if (!current.active.length || random() >= chance) return;
   current.statistics.shots += 1;
   if (random() >= clamp(0.38 + advantage * 0.0025, 0.15, 0.62)) return;
   current.statistics.onTarget += 1;
@@ -264,6 +288,7 @@ export function advanceLiveMatch(state: LiveMatchState, input: {
     next.pause = { kind: "HALFTIME", minute: 45, message: "Intervalo. Faça ajustes se quiser ou continue para o segundo tempo." };
     return next;
   }
+  restoreMissingPossession(next);
   const target = Math.min(matchMinutes, next.minute + Math.max(1, Math.min(8, input.minutes)));
   while (next.minute < target) {
     const minute = next.minute + 1;
@@ -274,6 +299,12 @@ export function advanceLiveMatch(state: LiveMatchState, input: {
       }
     }
     const random = seededRandom(`${input.seed}:${minute}`);
+    const homePossession = homePossessionShare(
+      control(next.home, "home", minute),
+      control(next.away, "away", minute),
+    );
+    next.home.statistics.possession = (next.home.statistics.possession ?? 0) + homePossession;
+    next.away.statistics.possession = (next.away.statistics.possession ?? 0) + 1 - homePossession;
     for (const side of ["home", "away"] as const) {
       const pause = handleIncidents(next, side, minute, random, input.managedSide, input.maxSubstitutions);
       if (pause && minute < matchMinutes) {
@@ -291,8 +322,22 @@ export function advanceLiveMatch(state: LiveMatchState, input: {
     }
     const homeRatings = ratings(next.home, "home", minute);
     const awayRatings = ratings(next.away, "away", minute);
-    attempt(next, "home", minute, homeRatings.attack - awayRatings.defense, random);
-    attempt(next, "away", minute, awayRatings.attack - homeRatings.defense, random);
+    attempt(
+      next,
+      "home",
+      minute,
+      homeRatings.attack - awayRatings.defense,
+      chanceCreationFactor(homePossession, next.home.tactic),
+      random,
+    );
+    attempt(
+      next,
+      "away",
+      minute,
+      awayRatings.attack - homeRatings.defense,
+      chanceCreationFactor(1 - homePossession, next.away.tactic),
+      random,
+    );
     if (minute === 45 && !next.halftimeCompleted) {
       next.pause = { kind: "HALFTIME", minute, message: "Intervalo. Faça ajustes se quiser ou continue para o segundo tempo." };
       return next;

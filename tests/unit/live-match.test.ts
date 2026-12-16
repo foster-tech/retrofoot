@@ -83,6 +83,18 @@ test("mostra o fôlego atual e considera minutos e intensidade tática", () => {
   assert.ok(intense < balanced);
 });
 
+test("registra a posse ao vivo e recupera partidas antigas sem esse campo", () => {
+  let state = advanceLiveMatch(match(), { managedSide: null, maxSubstitutions: 5, minutes: 8, seed: "possession" });
+  assert.ok(Math.abs((state.home.statistics.possession ?? 0) +
+    (state.away.statistics.possession ?? 0) - state.minute) < 0.000_001);
+
+  state.home.statistics.possession = undefined;
+  state.away.statistics.possession = undefined;
+  state = advanceLiveMatch(state, { managedSide: null, maxSubstitutions: 5, minutes: 1, seed: "legacy-possession" });
+  assert.ok(Math.abs((state.home.statistics.possession ?? 0) +
+    (state.away.statistics.possession ?? 0) - state.minute) < 0.000_001);
+});
+
 test("altera a formação em jogo após uma substituição compatível", () => {
   let state = advanceLiveMatch(match(), { managedSide: null, maxSubstitutions: 5, minutes: 1, seed: "formation" });
   const leaving = state.home.active.find(({ player }) => positionGroup[player.position] === "MID")?.player;

@@ -22,6 +22,18 @@ registrada para o clube mandante. Com o som ligado, gols e pênaltis convertidos
 do clube treinado recebem um tom curto, enquanto uma expulsão do próprio time
 recebe dois apitos. Os efeitos são sintetizados localmente pelo navegador,
 tocam apenas uma vez por evento e podem ser desligados nos controles da partida.
+As estatísticas mostram finalizações, chutes no alvo e uma barra bicolor de
+posse de bola com o percentual de cada clube. Durante a narração, esses números
+são atualizados para o jogo do treinador sem revelar antecipadamente as
+estatísticas finais das outras partidas. Jogos antigos, simulados antes do
+registro de posse, continuam disponíveis com uma indicação de que esse dado não
+foi registrado.
+
+O nome de qualquer clube adversário nos detalhes da partida abre uma consulta
+somente leitura com divisão, estádio, reputação e elenco completo. A lista usa
+os mesmos atributos exibidos no elenco do treinador — posição, idade, força,
+potencial, condição, moral e disponibilidade — sem oferecer escalação, treino ou
+outra ação de alteração.
 
 A simulação pausa antes do segundo tempo, da cobrança de um pênalti do time do
 treinador e após expulsões ou lesões relevantes. O resultado do pênalti só é
@@ -50,10 +62,14 @@ iniciar a rodada seguinte fica oculto enquanto houver uma partida em andamento,
 e **Continuar partida** é a ação principal nas pausas.
 
 O motor simula 90 minutos. Atributos, condição física, moral, tática, mando de
-campo e seed governam as oportunidades e os gols. A sequência registra cartões,
-lesões, pênaltis e substituições. A competição pode informar `maxSubstitutions` nas regras,
-com cinco substituições por time como padrão. Uma expulsão suspende o atleta por
-uma rodada. Lesões duram uma ou duas rodadas.
+campo e seed governam as oportunidades e os gols. A posse é calculada a cada
+minuto a partir da força por setor, quantidade de jogadores em campo, pressão,
+ritmo e desgaste. Ela modifica a chance de criar uma finalização, mas não a
+precisão nem a conversão do chute. O contra-ataque compensa parte da menor posse
+com maior capacidade de criar em transições. A sequência registra cartões,
+lesões, pênaltis e substituições. A competição pode informar
+`maxSubstitutions` nas regras, com cinco substituições por time como padrão. Uma
+expulsão suspende o atleta por uma rodada. Lesões duram uma ou duas rodadas.
 
 A IA escolhe entre as formações suportadas de acordo com o elenco disponível e
 a força do adversário. Na equipe do treinador, atletas disponíveis da escalação

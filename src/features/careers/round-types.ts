@@ -7,6 +7,29 @@ import type { TacticalInput } from "@/domain/simulation/tactics";
 type Club = { id: string; name: string };
 export type LiveMatchPlayer = MatchPlayer & { stamina: number };
 
+export type CareerClubDetails = {
+  club: {
+    currentDivision: string;
+    id: string;
+    name: string;
+    reputation: number;
+    shortName: string;
+    stadiumCapacity: number;
+  };
+  players: Array<{
+    age: number;
+    fitness: number;
+    id: string;
+    morale: number;
+    name: string;
+    overall: number;
+    position: MatchPlayer["position"];
+    potential: number;
+    shirtNumber: number | null;
+    status: "AVAILABLE" | "INJURED" | "SUSPENDED";
+  }>;
+};
+
 export type PlayedMatch = {
   id: string;
   competition: string;
