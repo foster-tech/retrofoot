@@ -1,9 +1,10 @@
 import { type Lineup, type MatchPlayer, matchRating, positionGroup } from "./lineups";
+import { chanceCreationFactor, homePossessionShare, possessionControl } from "./possession";
 import { seededRandom } from "./random";
 import { tacticalModifiers } from "./tactics";
 
 export const matchMinutes = 90;
-export const simulationVersion = 1;
+export const simulationVersion = 2;
 export const defaultSubstitutions = 5;
 
 type Side = "home" | "away";
@@ -15,7 +16,14 @@ export type MatchEvent = EventDetails & (
   | { type: "SUBSTITUTION"; replacedPlayerId: string; replacedPlayerName: string }
 );
 
-type TeamStatistics = { goals: number; shots: number; onTarget: number; substitutions: number; goalkeeperId?: string };
+type TeamStatistics = {
+  goals: number;
+  shots: number;
+  onTarget: number;
+  possession?: number;
+  substitutions: number;
+  goalkeeperId?: string;
+};
 export type MatchStatistics = Record<Side, TeamStatistics>;
 
 type ActivePlayer = { player: MatchPlayer; enteredAt: number };
@@ -26,9 +34,10 @@ function teamState(lineup: Lineup, side: Side) {
     active,
     reserves: [...lineup.reserves],
     booked: new Set<string>(),
+    tactic: lineup.tactic,
     modifiers: tacticalModifiers(lineup.tactic),
     stats: {
-      goals: 0, shots: 0, onTarget: 0, substitutions: 0,
+      goals: 0, shots: 0, onTarget: 0, possession: 0, substitutions: 0,
       goalkeeperId: lineup.starters.find((player) => player.position === "GOALKEEPER")?.id,
     },
     side,
@@ -58,6 +67,13 @@ function ratings(team: TeamState, minute: number) {
     attack: attack / 9 + team.modifiers.attack + (team.side === "home" ? 4 : 0),
     defense: defense / 10 + team.modifiers.defense,
   };
+}
+
+function control(team: TeamState, minute: number) {
+  return possessionControl([...team.active.values()].map((entry) => ({
+    position: entry.player.position,
+    rating: effectiveRating(entry, team, minute),
+  })), team.tactic, team.side === "home");
 }
 
 export function simulateMatch(input: { seed: string; home: Lineup; away: Lineup; maxSubstitutions: number }) {
@@ -121,8 +137,9 @@ export function simulateMatch(input: { seed: string; home: Lineup; away: Lineup;
     }
   }
 
-  function attempt(team: TeamState, minute: number, advantage: number) {
-    if (!team.active.size || random() >= clamp(0.122 + advantage * 0.0018, 0.025, 0.26)) return;
+  function attempt(team: TeamState, minute: number, advantage: number, creationFactor: number) {
+    const chance = clamp(clamp(0.122 + advantage * 0.0018, 0.025, 0.26) * creationFactor, 0.015, 0.32);
+    if (!team.active.size || random() >= chance) return;
     team.stats.shots += 1;
     if (random() >= clamp(0.38 + advantage * 0.0025, 0.15, 0.62)) return;
     team.stats.onTarget += 1;
@@ -159,8 +176,21 @@ export function simulateMatch(input: { seed: string; home: Lineup; away: Lineup;
     attemptPenalty(away, minute);
     const homeRatings = ratings(home, minute);
     const awayRatings = ratings(away, minute);
-    attempt(home, minute, homeRatings.attack - awayRatings.defense);
-    attempt(away, minute, awayRatings.attack - homeRatings.defense);
+    const homePossession = homePossessionShare(control(home, minute), control(away, minute));
+    home.stats.possession += homePossession;
+    away.stats.possession += 1 - homePossession;
+    attempt(
+      home,
+      minute,
+      homeRatings.attack - awayRatings.defense,
+      chanceCreationFactor(homePossession, home.tactic),
+    );
+    attempt(
+      away,
+      minute,
+      awayRatings.attack - homeRatings.defense,
+      chanceCreationFactor(1 - homePossession, away.tactic),
+    );
   }
   for (const team of [home, away]) {
     for (const { player, enteredAt } of team.active.values()) minutesPlayed.set(player.id, matchMinutes - enteredAt);

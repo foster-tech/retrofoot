@@ -12,6 +12,16 @@ export function latestEventAt(match: PlayedMatch, minute: number) {
   return undefined;
 }
 
+export function possessionPercentages(statistics: PlayedMatch["statistics"]) {
+  const home = statistics.home.possession;
+  const away = statistics.away.possession;
+  if (home === undefined && away === undefined) return null;
+  const total = (home ?? 0) + (away ?? 0);
+  if (total <= 0) return { home: 50, away: 50 };
+  const homePercentage = Math.round(((home ?? 0) / total) * 100);
+  return { home: homePercentage, away: 100 - homePercentage };
+}
+
 export function matchesForManagedCompetition(matches: PlayedMatch[], managedClubId: string | null) {
   const managed = matches.find(({ homeClub, awayClub }) =>
     homeClub.id === managedClubId || awayClub.id === managedClubId,

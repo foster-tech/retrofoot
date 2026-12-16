@@ -14,6 +14,7 @@ import {
 import { consumeGameWrite, maximumGameWrites, mutationWindowSeconds } from "../../src/features/careers/write-quota";
 import { createDatabaseClient } from "../../src/infrastructure/database/client";
 import { nextStadiumExpansion, playerValue } from "../../src/domain/management/rules";
+import { simulationVersion } from "../../src/domain/simulation/match";
 import { readCareerContext, readCareerDashboard } from "../../src/features/careers/dashboard";
 import { ManagementError } from "../../src/features/management/context";
 import { proposeTransfer, renewContract } from "../../src/features/management/market";
@@ -105,7 +106,7 @@ test("creates and advances an idempotent Free career", async () => {
   assert.ok(match.gateRevenueCents !== null && BigInt(match.gateRevenueCents) > 0n);
   const persisted = await database.fixture.findUniqueOrThrow({ where: { id: match.id } });
   assert.equal(persisted.status, "PLAYED");
-  assert.equal(persisted.simulationVersion, 1);
+  assert.equal(persisted.simulationVersion, simulationVersion);
   assert.equal(persisted.homeScore, match.statistics.home.goals);
   assert.equal(persisted.awayScore, match.statistics.away.goals);
   assert.equal(persisted.attendance, match.attendance);

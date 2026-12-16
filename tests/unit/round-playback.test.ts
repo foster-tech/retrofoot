@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { latestEventAt, matchesForManagedCompetition, pauseAtMinute, scoreAt } from "../../src/features/careers/round-playback";
+import {
+  latestEventAt,
+  matchesForManagedCompetition,
+  pauseAtMinute,
+  possessionPercentages,
+  scoreAt,
+} from "../../src/features/careers/round-playback";
 import type { PlayedMatch } from "../../src/features/careers/round-types";
 
 function match(id: string, competition: string, home: string, away: string, events: PlayedMatch["events"] = []): PlayedMatch {
@@ -45,4 +51,14 @@ test("pauses at halftime and on critical managed-match events", () => {
   assert.equal(pauseAtMinute(played, "club", 52)?.key, "RED_CARD:52:p2");
   assert.equal(pauseAtMinute(played, "club", 73)?.key, "PENALTY:73:p3");
   assert.equal(pauseAtMinute(played, "club", 30), null);
+});
+
+test("calcula percentuais de posse e preserva partidas antigas", () => {
+  const played = match("managed", "Série D", "club", "rival");
+  played.statistics.home.possession = 54;
+  played.statistics.away.possession = 36;
+  assert.deepEqual(possessionPercentages(played.statistics), { home: 60, away: 40 });
+  delete played.statistics.home.possession;
+  delete played.statistics.away.possession;
+  assert.equal(possessionPercentages(played.statistics), null);
 });
