@@ -11,6 +11,7 @@ import {
   matchSoundEventKey,
   matchSoundForEvent,
   playMatchSound,
+  type MatchSound,
 } from "@/features/careers/match-audio";
 import {
   latestEventAt,
@@ -84,6 +85,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(0.5);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundUnavailable, setSoundUnavailable] = useState(false);
   const [settlingLive, setSettlingLive] = useState(false);
   const [pauseMessage, setPauseMessage] = useState("");
   const [lineupOpen, setLineupOpen] = useState(false);
@@ -93,22 +95,59 @@ export function RoundScreen({ gameId }: { gameId: string }) {
   const clubRequest = useRef(0);
   const audioContext = useRef<AudioContext | null>(null);
   const heardEvents = useRef(new Set<string>());
+  const pendingSounds = useRef(new Map<string, MatchSound>());
+  const flushingSounds = useRef(false);
   const lineupDialog = useRef<HTMLDialogElement>(null);
   const clubDialog = useRef<HTMLDialogElement>(null);
 
-  function ensureMatchAudio(enabled = soundEnabled) {
-    if (!enabled) return;
+  const flushMatchSounds = useCallback(async (context = audioContext.current) => {
+    if (!soundEnabled || flushingSounds.current || pendingSounds.current.size === 0) return;
+    flushingSounds.current = true;
+    try {
+      for (const [key, sound] of pendingSounds.current) {
+        if (!await playMatchSound(context, sound)) {
+          setSoundUnavailable(true);
+          return;
+        }
+        heardEvents.current.add(key);
+        pendingSounds.current.delete(key);
+      }
+      setSoundUnavailable(false);
+    } catch {
+      setSoundUnavailable(true);
+    } finally {
+      flushingSounds.current = false;
+    }
+  }, [soundEnabled]);
+
+  async function ensureMatchAudio(enabled = soundEnabled) {
+    if (!enabled) return false;
     if (!audioContext.current || audioContext.current.state === "closed") {
       audioContext.current = createMatchAudioContext();
     }
-    void activateMatchAudio(audioContext.current).catch(() => undefined);
+    try {
+      const active = await activateMatchAudio(audioContext.current);
+      setSoundUnavailable(!active);
+      if (active) void flushMatchSounds(audioContext.current);
+      return active;
+    } catch {
+      setSoundUnavailable(true);
+      return false;
+    }
   }
 
   function toggleSound() {
+    if (soundUnavailable) {
+      setSoundEnabled(true);
+      setSoundUnavailable(false);
+      void ensureMatchAudio(true);
+      return;
+    }
     const enabled = !soundEnabled;
     setSoundEnabled(enabled);
-    if (enabled) ensureMatchAudio(true);
+    if (enabled) void ensureMatchAudio(true);
     else {
+      pendingSounds.current.clear();
       const context = audioContext.current;
       audioContext.current = null;
       if (context && context.state !== "closed") void context.close().catch(() => undefined);
@@ -116,6 +155,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
   }
 
   useEffect(() => () => {
+    pendingSounds.current.clear();
     const context = audioContext.current;
     audioContext.current = null;
     if (context && context.state !== "closed") void context.close();
@@ -226,21 +266,23 @@ export function RoundScreen({ gameId }: { gameId: string }) {
     : null;
 
   useEffect(() => {
-    if (!managedMatch || !managedSide) return;
+    if (!managedMatch || !managedSide || !soundEnabled) return;
     for (const event of managedMatch.events) {
       if (event.minute !== minute) continue;
       const sound = matchSoundForEvent(event, managedSide);
       if (!sound) continue;
       const key = matchSoundEventKey(event);
-      if (heardEvents.current.has(key)) continue;
-      heardEvents.current.add(key);
-      if (soundEnabled) void playMatchSound(audioContext.current, sound).catch(() => undefined);
+      if (heardEvents.current.has(key) || pendingSounds.current.has(key)) continue;
+      pendingSounds.current.set(key, sound);
     }
-  }, [managedMatch, managedSide, minute, soundEnabled]);
+    const timer = window.setTimeout(() => void flushMatchSounds(), 0);
+    return () => window.clearTimeout(timer);
+  }, [flushMatchSounds, managedMatch, managedSide, minute, soundEnabled]);
 
   function startReplay() {
     heardEvents.current.clear();
-    ensureMatchAudio();
+    pendingSounds.current.clear();
+    void ensureMatchAudio();
     setPauseMessage("");
     setSelectedMatch(managedMatch?.id ?? divisionMatches[0]?.id ?? "");
     setMinute(0);
@@ -282,7 +324,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
   }
 
   async function continueLive() {
-    ensureMatchAudio();
+    void ensureMatchAudio();
     if (settlingLive) {
       setPlaying(true);
       return;
@@ -321,7 +363,8 @@ export function RoundScreen({ gameId }: { gameId: string }) {
     if (!round || busy) return;
     if (narrated) {
       heardEvents.current.clear();
-      ensureMatchAudio();
+      pendingSounds.current.clear();
+      void ensureMatchAudio();
     }
     setBusy(true);
     setMessage("");
@@ -440,7 +483,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
                 onClick={toggleSound}
                 type="button"
               >
-                Som: {soundEnabled ? "ligado" : "desligado"}
+                Som: {soundUnavailable ? "reativar" : soundEnabled ? "ligado" : "desligado"}
               </button>
             )}
           </div>
