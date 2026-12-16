@@ -41,6 +41,7 @@ export type LiveMatchState = {
   halftimeCompleted: boolean;
   home: LiveTeamState;
   away: LiveTeamState;
+  possessionTimeline?: number[];
   events: MatchEvent[];
   participation: Record<string, number>;
   pause: LivePause | null;
@@ -69,6 +70,7 @@ export function createLiveMatch(home: Lineup, away: Lineup): LiveMatchState {
     halftimeCompleted: false,
     home: createTeam(home),
     away: createTeam(away),
+    possessionTimeline: [0],
     events: [],
     participation: {},
     pause: null,
@@ -91,6 +93,7 @@ function cloneState(state: LiveMatchState): LiveMatchState {
     ...state,
     home: cloneTeam(state.home),
     away: cloneTeam(state.away),
+    possessionTimeline: state.possessionTimeline ? [...state.possessionTimeline] : undefined,
     events: state.events.map((event) => ({ ...event })),
     participation: { ...state.participation },
     pause: state.pause ? { ...state.pause } : null,
@@ -148,9 +151,20 @@ function control(current: LiveTeamState, side: MatchSide, minute: number) {
 function restoreMissingPossession(state: LiveMatchState) {
   const recorded = (state.home.statistics.possession ?? 0) + (state.away.statistics.possession ?? 0);
   const missingMinutes = Math.max(0, state.minute - recorded);
-  if (!missingMinutes) return;
-  state.home.statistics.possession = (state.home.statistics.possession ?? 0) + missingMinutes / 2;
-  state.away.statistics.possession = (state.away.statistics.possession ?? 0) + missingMinutes / 2;
+  if (missingMinutes) {
+    state.home.statistics.possession = (state.home.statistics.possession ?? 0) + missingMinutes / 2;
+    state.away.statistics.possession = (state.away.statistics.possession ?? 0) + missingMinutes / 2;
+  }
+  if (state.possessionTimeline && state.possessionTimeline.length > state.minute) return;
+  const timeline = state.possessionTimeline ? [...state.possessionTimeline] : [0];
+  const lastMinute = Math.min(state.minute, timeline.length - 1);
+  const finalHomeShare = state.minute > 0 ? (state.home.statistics.possession ?? 0) / state.minute : 0.5;
+  const initialHomeShare = lastMinute > 0 ? (timeline[lastMinute] ?? 0) / lastMinute : 0.5;
+  for (let minute = lastMinute + 1; minute <= state.minute; minute += 1) {
+    const progress = (minute - lastMinute) / Math.max(1, state.minute - lastMinute);
+    timeline[minute] = minute * (initialHomeShare + (finalHomeShare - initialHomeShare) * progress);
+  }
+  state.possessionTimeline = timeline;
 }
 
 function removeActive(current: LiveTeamState, playerId: string) {
@@ -305,6 +319,7 @@ export function advanceLiveMatch(state: LiveMatchState, input: {
     );
     next.home.statistics.possession = (next.home.statistics.possession ?? 0) + homePossession;
     next.away.statistics.possession = (next.away.statistics.possession ?? 0) + 1 - homePossession;
+    (next.possessionTimeline ??= [0])[minute] = next.home.statistics.possession;
     for (const side of ["home", "away"] as const) {
       const pause = handleIncidents(next, side, minute, random, input.managedSide, input.maxSubstitutions);
       if (pause && minute < matchMinutes) {
@@ -438,6 +453,10 @@ export function liveMatchResult(state: LiveMatchState) {
   return {
     events: state.events,
     participation: Object.entries(state.participation).map(([playerId, minutes]) => ({ playerId, minutes })),
-    statistics: { home: state.home.statistics, away: state.away.statistics } satisfies MatchStatistics,
+    statistics: {
+      home: state.home.statistics,
+      away: state.away.statistics,
+      ...(state.possessionTimeline ? { possessionTimeline: state.possessionTimeline } : {}),
+    } satisfies MatchStatistics,
   };
 }

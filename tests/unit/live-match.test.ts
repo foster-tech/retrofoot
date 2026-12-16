@@ -87,12 +87,17 @@ test("registra a posse ao vivo e recupera partidas antigas sem esse campo", () =
   let state = advanceLiveMatch(match(), { managedSide: null, maxSubstitutions: 5, minutes: 8, seed: "possession" });
   assert.ok(Math.abs((state.home.statistics.possession ?? 0) +
     (state.away.statistics.possession ?? 0) - state.minute) < 0.000_001);
+  assert.equal(state.possessionTimeline?.length, state.minute + 1);
+  assert.equal(state.possessionTimeline?.[0], 0);
+  assert.equal(state.possessionTimeline?.at(-1), state.home.statistics.possession);
 
   state.home.statistics.possession = undefined;
   state.away.statistics.possession = undefined;
+  state.possessionTimeline = undefined;
   state = advanceLiveMatch(state, { managedSide: null, maxSubstitutions: 5, minutes: 1, seed: "legacy-possession" });
   assert.ok(Math.abs((state.home.statistics.possession ?? 0) +
     (state.away.statistics.possession ?? 0) - state.minute) < 0.000_001);
+  assert.equal(state.possessionTimeline?.length, state.minute + 1);
 });
 
 test("altera a formação em jogo após uma substituição compatível", () => {
