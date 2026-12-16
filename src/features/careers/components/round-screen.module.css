@@ -48,8 +48,8 @@
 .clubDetailButton:hover { color: var(--accent); }
 .matchStatistics { display: grid; gap: .45rem; padding: .75rem; background: var(--surface); border: 1px solid var(--line); }
 .possessionLabels { display: grid; grid-template-columns: 4rem minmax(0, 1fr) 4rem; align-items: center; gap: .5rem; text-align: center; }
-.possessionLabels strong { color: var(--accent); font: 800 1rem/1 var(--font-mono); }
-.possessionLabels strong:last-child { color: #63a9ff; }
+.possessionLabels b { color: var(--accent); font: 800 1rem/1 var(--font-mono); }
+.possessionLabels b:last-child { color: #63a9ff; }
 .possessionLabels span { color: var(--muted); font-size: .78rem; }
 .possessionBar { height: .85rem; display: flex; overflow: hidden; background: var(--line); border-radius: 999px; }
 .homePossession { background: var(--accent); }

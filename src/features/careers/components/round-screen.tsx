@@ -478,7 +478,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
               <section className={styles.matchStatistics} aria-label="Estatísticas da partida">
                 {possession ? <>
                   <div className={styles.possessionLabels}>
-                    <strong>{possession.home}%</strong><span>Posse de bola</span><strong>{possession.away}%</strong>
+                    <b>{possession.home}%</b><span>Posse de bola</span><b>{possession.away}%</b>
                   </div>
                   <div
                     aria-label={`${match.homeClub.name} ${possession.home}% de posse; ${match.awayClub.name} ${possession.away}%`}
