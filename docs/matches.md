@@ -22,6 +22,10 @@ registrada para o clube mandante. Com o som ligado, gols e pênaltis convertidos
 do clube treinado recebem um tom curto, enquanto uma expulsão do próprio time
 recebe dois apitos. Os efeitos são sintetizados localmente pelo navegador,
 tocam apenas uma vez por evento e podem ser desligados nos controles da partida.
+O áudio é liberado pela interação que inicia ou retoma a partida, inclusive em
+navegadores móveis. Se o navegador bloquear essa ativação, o controle muda para
+**Som: reativar** e o evento só é marcado como ouvido depois que o efeito for
+realmente agendado.
 As estatísticas mostram finalizações, chutes no alvo e uma barra bicolor de
 posse de bola com o percentual de cada clube. Durante a narração, esses números
 são atualizados para o jogo do treinador sem revelar antecipadamente as
