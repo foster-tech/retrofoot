@@ -58,6 +58,11 @@ test("calcula percentuais de posse e preserva partidas antigas", () => {
   played.statistics.home.possession = 54;
   played.statistics.away.possession = 36;
   assert.deepEqual(possessionPercentages(played.statistics), { home: 60, away: 40 });
+  assert.deepEqual(possessionPercentages(played.statistics, 0), { home: 50, away: 50 });
+  assert.deepEqual(possessionPercentages(played.statistics, 45), { home: 55, away: 45 });
+  played.statistics.possessionTimeline = [0, 0.5, 1.2];
+  assert.deepEqual(possessionPercentages(played.statistics, 1), { home: 50, away: 50 });
+  assert.deepEqual(possessionPercentages(played.statistics, 2), { home: 60, away: 40 });
   delete played.statistics.home.possession;
   delete played.statistics.away.possession;
   assert.equal(possessionPercentages(played.statistics), null);

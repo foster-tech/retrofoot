@@ -28,8 +28,8 @@ navegadores móveis. Se o navegador bloquear essa ativação, o controle muda pa
 realmente agendado.
 As estatísticas mostram finalizações, chutes no alvo e uma barra bicolor de
 posse de bola com o percentual de cada clube. Durante a narração, esses números
-são atualizados para o jogo do treinador sem revelar antecipadamente as
-estatísticas finais das outras partidas. Jogos antigos, simulados antes do
+começam em 50%–50% e acompanham minuto a minuto o período já exibido, sem
+antecipar o lote calculado pelo servidor. Jogos antigos, simulados antes do
 registro de posse, continuam disponíveis com uma indicação de que esse dado não
 foi registrado.
 

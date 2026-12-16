@@ -49,6 +49,9 @@ test("uses the same seed and records chronological events with a configurable su
   assert.deepEqual(fixed, simulateMatch({ ...input, seed: "fixed" }));
   assert.ok(Math.abs((fixed.statistics.home.possession ?? 0) +
     (fixed.statistics.away.possession ?? 0) - 90) < 0.000_001);
+  assert.equal(fixed.statistics.possessionTimeline?.length, 91);
+  assert.equal(fixed.statistics.possessionTimeline?.[0], 0);
+  assert.equal(fixed.statistics.possessionTimeline?.at(-1), fixed.statistics.home.possession);
 
   const incidents = new Set<string>();
   for (let index = 0; index < 64; index += 1) {

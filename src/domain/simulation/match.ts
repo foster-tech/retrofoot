@@ -4,7 +4,7 @@ import { seededRandom } from "./random";
 import { tacticalModifiers } from "./tactics";
 
 export const matchMinutes = 90;
-export const simulationVersion = 2;
+export const simulationVersion = 3;
 export const defaultSubstitutions = 5;
 
 type Side = "home" | "away";
@@ -24,7 +24,9 @@ type TeamStatistics = {
   substitutions: number;
   goalkeeperId?: string;
 };
-export type MatchStatistics = Record<Side, TeamStatistics>;
+export type MatchStatistics = Record<Side, TeamStatistics> & {
+  possessionTimeline?: number[];
+};
 
 type ActivePlayer = { player: MatchPlayer; enteredAt: number };
 
@@ -82,6 +84,7 @@ export function simulateMatch(input: { seed: string; home: Lineup; away: Lineup;
   const away = teamState(input.away, "away");
   const events: MatchEvent[] = [];
   const minutesPlayed = new Map<string, number>();
+  const possessionTimeline = [0];
 
   function logEvent(team: TeamState, minute: number, player: MatchPlayer): EventDetails {
     return { side: team.side, minute, playerId: player.id, playerName: player.name };
@@ -179,6 +182,7 @@ export function simulateMatch(input: { seed: string; home: Lineup; away: Lineup;
     const homePossession = homePossessionShare(control(home, minute), control(away, minute));
     home.stats.possession += homePossession;
     away.stats.possession += 1 - homePossession;
+    possessionTimeline[minute] = home.stats.possession;
     attempt(
       home,
       minute,
@@ -199,6 +203,6 @@ export function simulateMatch(input: { seed: string; home: Lineup; away: Lineup;
   return {
     events,
     participation: Array.from(minutesPlayed, ([playerId, minutes]) => ({ playerId, minutes })),
-    statistics: { home: home.stats, away: away.stats } satisfies MatchStatistics,
+    statistics: { home: home.stats, away: away.stats, possessionTimeline } satisfies MatchStatistics,
   };
 }

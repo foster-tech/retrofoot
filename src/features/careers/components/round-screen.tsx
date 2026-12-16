@@ -418,7 +418,7 @@ export function RoundScreen({ gameId }: { gameId: string }) {
     : livePause?.message ?? pauseMessage;
   const livePlayback = Boolean(round?.live || settlingLive);
   const visiblyPlaying = playing && !livePause;
-  const possession = match ? possessionPercentages(match.statistics) : null;
+  const possession = match ? possessionPercentages(match.statistics, minute) : null;
   const showMatchStatistics = Boolean(match && (
     minute === matchMinutes || match.id === round?.live?.managedFixtureId
   ));
